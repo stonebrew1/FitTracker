@@ -1,4 +1,6 @@
+import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
+import { TrainerMeowDB } from '../src/db/database';
 import {
   computeClientRevenueBreakdown,
   computeCustomRangeRevenue,
@@ -8,6 +10,7 @@ import {
   computeWeekDailyRevenue,
   countWorkoutsInMonth,
 } from '../src/domain/calculations';
+import { SELF_MEASUREMENT_CLIENT_ID } from '../src/features/my/MyWorkoutsView';
 import type { Client, ScheduleEntry, WorkoutLog } from '../src/types';
 
 describe('Spec 04: finances KPIs, revenue charts & isolated personal workouts', () => {
@@ -198,5 +201,34 @@ describe('Spec 04: finances KPIs, revenue charts & isolated personal workouts', 
 
     const selfOnly = logs.filter((l) => l.ownerType === 'self');
     expect(countWorkoutsInMonth(selfOnly, 2026, 11)).toBe(2);
+  });
+
+  it('stores personal trainer measurements isolated under __self__ without mixing with clients', async () => {
+    const testDb = new TrainerMeowDB(`test_spec04_self_m_${Date.now()}`);
+    await testDb.measurements.bulkPut([
+      {
+        id: 'sm1',
+        clientId: SELF_MEASUREMENT_CLIENT_ID,
+        date: '2026-12-18',
+        weight: 56.4,
+        waist: 63,
+        createdAt: '',
+      },
+      {
+        id: 'cm1',
+        clientId: 'client-1',
+        date: '2026-12-18',
+        weight: 75.0,
+        createdAt: '',
+      },
+    ]);
+
+    const selfOnly = await testDb.measurements
+      .where('clientId')
+      .equals(SELF_MEASUREMENT_CLIENT_ID)
+      .toArray();
+    expect(selfOnly).toHaveLength(1);
+    expect(selfOnly[0].weight).toBe(56.4);
+    await testDb.delete();
   });
 });

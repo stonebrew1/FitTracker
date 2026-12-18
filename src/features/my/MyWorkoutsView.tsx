@@ -4,19 +4,28 @@ import {
   CalendarPlus,
   ChevronRight,
   Dumbbell,
+  Edit3,
   Play,
   Plus,
+  Trash2,
 } from 'lucide-react';
 import { db, newId } from '../../db/database';
-import { countWorkoutsInMonth } from '../../domain/calculations';
+import {
+  computeMeasurementDeltas,
+  countWorkoutsInMonth,
+  MEASUREMENT_FIELDS,
+} from '../../domain/calculations';
 import {
   addMinutesToTime,
   formatNumericDate,
   timeToMinutes,
   toDateKey,
 } from '../../domain/dates';
-import type { ScheduleEntry } from '../../types';
-import { EmptyState, Modal } from '../../components/ui';
+import type { BodyMeasurement, ScheduleEntry } from '../../types';
+import { EmptyState, LineSparkline, Modal } from '../../components/ui';
+import { MeasurementFormModal } from '../clients/MeasurementFormModal';
+
+export const SELF_MEASUREMENT_CLIENT_ID = '__self__';
 
 interface MyWorkoutsViewProps {
   onOpenWorkoutLog: (workoutLogId: string) => void;
@@ -27,8 +36,10 @@ export function MyWorkoutsView({
   onOpenWorkoutLog,
   onOpenSessionWorkout,
 }: MyWorkoutsViewProps) {
-  const [subTab, setSubTab] = useState<'logs' | 'planned'>('logs');
+  const [subTab, setSubTab] = useState<'logs' | 'measurements' | 'planned'>('logs');
   const [planOpen, setPlanOpen] = useState(false);
+  const [measureOpen, setMeasureOpen] = useState(false);
+  const [editingMeasurement, setEditingMeasurement] = useState<BodyMeasurement | null>(null);
 
   const [planDate, setPlanDate] = useState(toDateKey());
   const [planStart, setPlanStart] = useState('18:00');
@@ -40,6 +51,17 @@ export function MyWorkoutsView({
       db.workoutLogs
         .where('ownerType')
         .equals('self')
+        .reverse()
+        .sortBy('date'),
+    [],
+    []
+  );
+
+  const selfMeasurements = useLiveQuery(
+    () =>
+      db.measurements
+        .where('clientId')
+        .equals(SELF_MEASUREMENT_CLIENT_ID)
         .reverse()
         .sortBy('date'),
     [],
@@ -62,6 +84,21 @@ export function MyWorkoutsView({
     () => countWorkoutsInMonth(selfLogs, now.getFullYear(), now.getMonth()),
     [selfLogs, now]
   );
+
+  const deltas = useMemo(
+    () => computeMeasurementDeltas(selfMeasurements),
+    [selfMeasurements]
+  );
+
+  const weightChartPoints = useMemo(() => {
+    return [...selfMeasurements]
+      .reverse()
+      .filter((m) => typeof m.weight === 'number')
+      .map((m) => ({
+        label: formatNumericDate(m.date),
+        value: m.weight as number,
+      }));
+  }, [selfMeasurements]);
 
   const upcomingSelfSlots = useMemo(
     () =>
@@ -157,12 +194,13 @@ export function MyWorkoutsView({
         Запланувати особисте тренування
       </button>
 
-      {/* Sub-tabs: Щоденник · Заплановані тренування */}
-      <div className="segmented grid grid-cols-2 gap-1">
+      {/* Sub-tabs: Щоденник · Заміри · Заплановані */}
+      <div className="segmented grid grid-cols-3 gap-1">
         {(
           [
             ['logs', 'Щоденник'],
-            ['planned', `Заплановані тренування`],
+            ['measurements', 'Заміри'],
+            ['planned', 'Заплановані'],
           ] as const
         ).map(([id, label]) => {
           const active = subTab === id;
@@ -178,7 +216,7 @@ export function MyWorkoutsView({
               }}
             >
               {label}
-              {id === 'planned' && (
+              {id === 'planned' && upcomingSelfSlots.length > 0 && (
                 <span className="num ml-1 opacity-75">{upcomingSelfSlots.length}</span>
               )}
             </button>
@@ -192,10 +230,10 @@ export function MyWorkoutsView({
           {selfLogs.length === 0 ? (
             <EmptyState
               title="Особистий щоденник порожній"
-              description="Записуй власні робочі ваги й самопочуття — ці дані повністю ізольовані від клієнтів і фінансів."
+              description="Записуй власні робочі ваги й самопочуття — ці дані повністю ізольовані від клієнтів і фінансів"
               action={
                 <button type="button" onClick={handleStartNow} className="btn-primary">
-                  <Plus className="h-4 w-4" /> Почати тренування
+                  <Plus className="h-4 w-4" strokeWidth={1.5} /> Почати тренування
                 </button>
               }
             />
@@ -208,12 +246,12 @@ export function MyWorkoutsView({
                 className="card flex w-full items-center justify-between gap-3 p-4 text-left"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="pill-self flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
-                    <Dumbbell className="h-5 w-5" />
+                  <div className="pill-self flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]">
+                    <Dumbbell className="h-[18px] w-[18px]" strokeWidth={1.5} />
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold">
-                      {formatNumericDate(log.date)}
+                    <p className="truncate text-sm font-medium">
+                      <span className="num">{formatNumericDate(log.date)}</span>
                       {log.title ? ` · ${log.title}` : ''}
                     </p>
                     <p className="mt-0.5 truncate text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -226,9 +264,125 @@ export function MyWorkoutsView({
                     </p>
                   </div>
                 </div>
-                <ChevronRight className="h-4 w-4 shrink-0" style={{ color: 'var(--text-muted)' }} />
+                <ChevronRight
+                  className="h-4 w-4 shrink-0"
+                  strokeWidth={1.5}
+                  style={{ color: 'var(--text-muted)' }}
+                />
               </button>
             ))
+          )}
+        </div>
+      )}
+
+      {/* Tab: Personal Measurements */}
+      {subTab === 'measurements' && (
+        <div className="space-y-3">
+          {weightChartPoints.length >= 2 && (
+            <div className="card p-4">
+              <p className="mb-2 text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+                Динаміка ваги
+              </p>
+              <LineSparkline points={weightChartPoints} unit="кг" />
+            </div>
+          )}
+
+          {selfMeasurements.length === 0 ? (
+            <EmptyState
+              title="Ще немає моїх замірів"
+              description="Запиши свою вагу або обхвати — наступного разу тут буде видно різницю та графік"
+              action={
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingMeasurement(null);
+                    setMeasureOpen(true);
+                  }}
+                  className="btn-primary"
+                >
+                  <Plus className="h-4 w-4" strokeWidth={1.5} /> Додати заміри
+                </button>
+              }
+            />
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingMeasurement(null);
+                  setMeasureOpen(true);
+                }}
+                className="btn-primary w-full"
+              >
+                <Plus className="h-4 w-4" strokeWidth={1.5} /> Додати заміри
+              </button>
+
+              {selfMeasurements.map((m) => {
+                const d = deltas[m.id];
+                return (
+                  <div key={m.id} className="card space-y-2.5 p-4">
+                    <div className="flex items-center justify-between">
+                      <span className="num text-sm font-medium">{formatNumericDate(m.date)}</span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingMeasurement(m);
+                            setMeasureOpen(true);
+                          }}
+                          aria-label="Редагувати замір"
+                          className="flex h-9 w-9 items-center justify-center rounded-lg"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
+                          <Edit3 className="h-4 w-4" strokeWidth={1.5} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => db.measurements.delete(m.id)}
+                          aria-label="Видалити замір"
+                          className="flex h-9 w-9 items-center justify-center rounded-lg"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
+                          <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {MEASUREMENT_FIELDS.map(({ key, label, unit }) => {
+                        const val = m[key];
+                        if (typeof val !== 'number') return null;
+                        const diff = d?.vsPrev[key];
+                        return (
+                          <div key={key} className="card-subtle px-3 py-2">
+                            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                              {label}
+                            </p>
+                            <p className="num mt-0.5 text-sm font-medium">
+                              {val} {unit}
+                            </p>
+                            {typeof diff === 'number' && diff !== 0 && (
+                              <p
+                                className="num text-[11px]"
+                                style={{ color: 'var(--accent-strong)' }}
+                              >
+                                {diff > 0 ? `+${diff}` : diff} {unit}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {m.notes && (
+                      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                        {m.notes}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </>
           )}
         </div>
       )}
@@ -239,7 +393,7 @@ export function MyWorkoutsView({
           {upcomingSelfSlots.length === 0 ? (
             <EmptyState
               title="Немає запланованих тренувань"
-              description="Заплануй власний час у календарі — він відобразиться нейтральним кольором і закриє слот від клієнтів."
+              description="Заплануй власний час у календарі — він відобразиться нейтральним кольором і закриє слот від клієнтів"
             />
           ) : (
             upcomingSelfSlots.map((slot) => (
@@ -248,10 +402,10 @@ export function MyWorkoutsView({
                 className="card flex items-center justify-between gap-3 p-4"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold">
+                  <p className="truncate text-sm font-medium">
                     {slot.title || 'Особисте тренування'}
                   </p>
-                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                  <p className="num text-xs" style={{ color: 'var(--text-muted)' }}>
                     {formatNumericDate(slot.date)} · {slot.startTime}–{slot.endTime}
                   </p>
                 </div>
@@ -260,7 +414,7 @@ export function MyWorkoutsView({
                   onClick={() => onOpenSessionWorkout(slot)}
                   className="btn-primary shrink-0 px-3 text-xs"
                 >
-                  <Play className="h-4 w-4" />
+                  <Play className="h-4 w-4" strokeWidth={1.5} />
                   Відкрити
                 </button>
               </div>
@@ -268,6 +422,17 @@ export function MyWorkoutsView({
           )}
         </div>
       )}
+
+      {/* Personal Measurements Modal */}
+      <MeasurementFormModal
+        open={measureOpen}
+        onClose={() => {
+          setMeasureOpen(false);
+          setEditingMeasurement(null);
+        }}
+        clientId={SELF_MEASUREMENT_CLIENT_ID}
+        editingMeasurement={editingMeasurement}
+      />
 
       {/* Plan Personal Slot Modal */}
       <Modal
@@ -282,7 +447,7 @@ export function MyWorkoutsView({
       >
         <form id="plan-self-form" onSubmit={handlePlanSelfSlot} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+            <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
               Фокус / група м'язів
             </label>
             <input
@@ -295,7 +460,7 @@ export function MyWorkoutsView({
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+              <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
                 Дата
               </label>
               <input
@@ -307,7 +472,7 @@ export function MyWorkoutsView({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+              <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
                 Початок
               </label>
               <input
@@ -323,7 +488,7 @@ export function MyWorkoutsView({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+              <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
                 Кінець
               </label>
               <input
