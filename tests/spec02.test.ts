@@ -6,6 +6,7 @@ import {
   getAvailableBookingHours,
   getClientsDisplayName,
   getDayProgress,
+  isWithinClientBookingHours,
 } from '../src/domain/calculations';
 import { closeDayWithResolution } from '../src/features/schedule/DayCloseModal';
 import type { Client, ScheduleEntry } from '../src/types';
@@ -198,5 +199,12 @@ describe('Spec 02: schedule progress, split/trio display & day completion', () =
     expect(findOverlappingSession(entries, '10:15', '11:15')?.id).toBe('b2');
     // Cancelled 14:00 does not overlap 14:15-15:15
     expect(findOverlappingSession(entries, '14:15', '15:15')).toBeNull();
+
+    // Client booking window: 07:00..19:00 inclusive
+    expect(isWithinClientBookingHours('07:00')).toBe(true);
+    expect(isWithinClientBookingHours('08:15')).toBe(true);
+    expect(isWithinClientBookingHours('19:00')).toBe(true);
+    expect(isWithinClientBookingHours('06:59')).toBe(false);
+    expect(isWithinClientBookingHours('19:01')).toBe(false);
   });
 });

@@ -509,7 +509,23 @@ export function isSameDayOrBefore(a: string, b: string): boolean {
   return parseDateKey(a).getTime() <= parseDateKey(b).getTime();
 }
 
-export const CLIENT_BOOKING_HOURS = buildTimeSlots('07:00', '19:00', 60);
+export const CLIENT_BOOKING_MIN_TIME = '07:00';
+export const CLIENT_BOOKING_MAX_TIME = '19:00';
+export const CLIENT_BOOKING_HOURS = buildTimeSlots(
+  CLIENT_BOOKING_MIN_TIME,
+  CLIENT_BOOKING_MAX_TIME,
+  60
+);
+
+/** Returns true when startTime is within [07:00, 19:00] inclusive. */
+export function isWithinClientBookingHours(startTime: string): boolean {
+  if (!/^\d{2}:\d{2}$/.test(startTime)) return false;
+  const m = timeToMinutes(startTime);
+  return (
+    m >= timeToMinutes(CLIENT_BOOKING_MIN_TIME) &&
+    m <= timeToMinutes(CLIENT_BOOKING_MAX_TIME)
+  );
+}
 
 /**
  * Checks whether [startTime, endTime) overlaps any non-cancelled/non-rescheduled entry

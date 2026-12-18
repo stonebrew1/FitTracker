@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, newId } from '../../db/database';
-import { findOverlappingSession } from '../../domain/calculations';
+import {
+  CLIENT_BOOKING_MAX_TIME,
+  CLIENT_BOOKING_MIN_TIME,
+  findOverlappingSession,
+  isWithinClientBookingHours,
+} from '../../domain/calculations';
 import { addMinutesToTime, timeToMinutes, toDateKey } from '../../domain/dates';
 import {
   SESSION_REQUIRED_CLIENTS,
@@ -67,6 +72,7 @@ export function BookingModal({
 
   const isSelf = sessionType === 'self';
   const computedClientEnd = startTime ? addMinutesToTime(startTime, 60) : '';
+  const isOutOfHours = !isSelf && Boolean(startTime) && !isWithinClientBookingHours(startTime);
 
   const overlappingEntry = useMemo(() => {
     if (isSelf || !startTime) return null;
@@ -163,6 +169,11 @@ export function BookingModal({
       return;
     }
 
+    if (isOutOfHours) {
+      setError(`Запис клієнтів доступний з ${CLIENT_BOOKING_MIN_TIME} до ${CLIENT_BOOKING_MAX_TIME}.`);
+      return;
+    }
+
     if (!isSelf && overlappingEntry) {
       setError(
         `Час перетинається з записом ${overlappingEntry.startTime}–${overlappingEntry.endTime}. Обери інший час.`
@@ -226,7 +237,7 @@ export function BookingModal({
         <button
           type="submit"
           form="booking-form"
-          disabled={!isSelf && (Boolean(overlappingEntry) || !startTime)}
+          disabled={!isSelf && (Boolean(overlappingEntry) || isOutOfHours || !startTime)}
           className="btn-primary w-full"
         >
           {editingEntry ? 'Зберегти зміни' : 'Записати'}
@@ -356,6 +367,8 @@ export function BookingModal({
                 </label>
                 <input
                   type="time"
+                  min={CLIENT_BOOKING_MIN_TIME}
+                  max={CLIENT_BOOKING_MAX_TIME}
                   className="input-field num"
                   value={startTime}
                   onChange={(e) => {
@@ -371,9 +384,14 @@ export function BookingModal({
             {startTime && (
               <p
                 className="num text-xs"
-                style={{ color: overlappingEntry ? 'var(--danger-text)' : 'var(--text-muted)' }}
+                style={{
+                  color:
+                    isOutOfHours || overlappingEntry ? 'var(--danger-text)' : 'var(--text-muted)',
+                }}
               >
-                {overlappingEntry
+                {isOutOfHours
+                  ? `Запис клієнтів доступний з ${CLIENT_BOOKING_MIN_TIME} до ${CLIENT_BOOKING_MAX_TIME}`
+                  : overlappingEntry
                   ? `Перетин із записом ${overlappingEntry.startTime}–${overlappingEntry.endTime}`
                   : `Тривалість: ${startTime}–${computedClientEnd} (60 хв)`}
               </p>
