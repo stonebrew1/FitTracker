@@ -1,7 +1,11 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { db } from '../src/db/database';
-import { getClientsDisplayName, getDayProgress } from '../src/domain/calculations';
+import {
+  getAvailableBookingHours,
+  getClientsDisplayName,
+  getDayProgress,
+} from '../src/domain/calculations';
 import { closeDayWithResolution } from '../src/features/schedule/DayCloseModal';
 import type { Client, ScheduleEntry } from '../src/types';
 
@@ -129,5 +133,61 @@ describe('Spec 02: schedule progress, split/trio display & day completion', () =
     // Cleanup
     await db.scheduleEntries.where('date').equals(date).delete();
     await db.dayCompletions.delete(date);
+  });
+
+  it('returns only unoccupied hourly slots between 07:00 and 19:00', () => {
+    const entries: ScheduleEntry[] = [
+      {
+        id: 'b1',
+        ownerType: 'client',
+        sessionType: 'personal',
+        clientIds: ['c1'],
+        date: '2026-12-18',
+        startTime: '09:00',
+        endTime: '10:00',
+        status: 'planned',
+        price: 500,
+        isPaid: false,
+        createdAt: '',
+      },
+      {
+        id: 'b2',
+        ownerType: 'self',
+        sessionType: 'self',
+        clientIds: [],
+        date: '2026-12-18',
+        startTime: '11:00',
+        endTime: '12:30',
+        status: 'planned',
+        price: 0,
+        isPaid: false,
+        createdAt: '',
+      },
+      {
+        id: 'b3',
+        ownerType: 'client',
+        sessionType: 'personal',
+        clientIds: ['c2'],
+        date: '2026-12-18',
+        startTime: '14:00',
+        endTime: '15:00',
+        status: 'cancelled',
+        price: 500,
+        isPaid: false,
+        createdAt: '',
+      },
+    ];
+
+    const free = getAvailableBookingHours(entries);
+    expect(free[0]).toBe('07:00');
+    expect(free[free.length - 1]).toBe('19:00');
+    expect(free).not.toContain('09:00');
+    // 11:00-12:30 blocks both 11:00 and 12:00
+    expect(free).not.toContain('11:00');
+    expect(free).not.toContain('12:00');
+    // Cancelled 14:00 remains available
+    expect(free).toContain('14:00');
+    // Editing b1 keeps its own 09:00 slot selectable
+    expect(getAvailableBookingHours(entries, 'b1')).toContain('09:00');
   });
 });

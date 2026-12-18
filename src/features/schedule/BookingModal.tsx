@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, newId } from '../../db/database';
+import { getAvailableBookingHours } from '../../domain/calculations';
 import { addMinutesToTime, timeToMinutes, toDateKey } from '../../domain/dates';
 import {
   SESSION_REQUIRED_CLIENTS,
@@ -22,7 +23,7 @@ interface BookingModalProps {
 }
 
 const SESSION_TYPES: SessionType[] = ['personal', 'split', 'trio', 'self'];
-const DURATION_PRESETS = [45, 60, 90];
+const SELF_DURATION_PRESETS = [45, 60, 90];
 
 export function BookingModal({
   open,
@@ -52,6 +53,17 @@ export function BookingModal({
   const [isPaid, setIsPaid] = useState(false);
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  const entriesForDate = useLiveQuery(
+    () => db.scheduleEntries.where('date').equals(date).toArray(),
+    [date],
+    []
+  );
+
+  const availableHours = useMemo(
+    () => getAvailableBookingHours(entriesForDate, editingEntry?.id),
+    [entriesForDate, editingEntry?.id]
+  );
 
   const clientsById = useMemo(
     () => Object.fromEntries(clients.map((c) => [c.id, c])),
@@ -87,7 +99,24 @@ export function BookingModal({
     }
   }, [open, editingEntry, initialDate, initialStartTime, initialClient]);
 
-  // Adjust client slot array length when sessionType changes
+  const isSelf = sessionType === 'self';
+
+  // For client sessions (fixed 60 min, 07:00..19:00), keep startTime synced to a free slot
+  useEffect(() => {
+    if (!open || isSelf) return;
+    if (availableHours.length === 0) {
+      setStartTime('');
+      return;
+    }
+    if (!availableHours.includes(startTime)) {
+      const next = availableHours[0];
+      setStartTime(next);
+      setEndTime(addMinutesToTime(next, 60));
+    } else {
+      setEndTime(addMinutesToTime(startTime, 60));
+    }
+  }, [open, isSelf, availableHours, startTime]);
+
   const handleSelectType = (nextType: SessionType) => {
     setSessionType(nextType);
     setError(null);
@@ -103,6 +132,10 @@ export function BookingModal({
     if (nextType === 'self') {
       setPrice('0');
       setIsPaid(false);
+      if (!startTime) {
+        setStartTime('10:00');
+        setEndTime('11:00');
+      }
     }
   };
 
@@ -119,20 +152,32 @@ export function BookingModal({
     });
   };
 
-  const handleStartTimeChange = (nextStart: string) => {
+  const handleSelfStartChange = (nextStart: string) => {
     const prevDuration = Math.max(15, timeToMinutes(endTime) - timeToMinutes(startTime));
     setStartTime(nextStart);
     setEndTime(addMinutesToTime(nextStart, prevDuration));
   };
 
-  const currentDuration = Math.max(0, timeToMinutes(endTime) - timeToMinutes(startTime));
+  const currentSelfDuration = Math.max(0, timeToMinutes(endTime) - timeToMinutes(startTime));
   const requiredCount = SESSION_REQUIRED_CLIENTS[sessionType];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    if (timeToMinutes(endTime) <= timeToMinutes(startTime)) {
+    const computedEnd = isSelf ? endTime : addMinutesToTime(startTime, 60);
+
+    if (!startTime) {
+      setError('На цю дату немає вільних годин (07:00–19:00). Обери іншу дату.');
+      return;
+    }
+
+    if (!isSelf && !availableHours.includes(startTime)) {
+      setError('Обрана година вже зайнята. Обери інший вільний час.');
+      return;
+    }
+
+    if (isSelf && timeToMinutes(computedEnd) <= timeToMinutes(startTime)) {
       setError('Час завершення має бути пізніше за час початку.');
       return;
     }
@@ -148,21 +193,19 @@ export function BookingModal({
       }
     }
 
-    // Respect closed day lock unless editing an entry on an unlocked day
     const dayStatus = await db.dayCompletions.get(date);
     if (dayStatus?.isCompleted) {
       setError('Цей день уже закрито. Розблокуй день у розкладі, щоб вносити зміни.');
       return;
     }
 
-    const isSelf = sessionType === 'self';
     const payload = {
       ownerType: (isSelf ? 'self' : 'client') as 'client' | 'self',
       sessionType,
       clientIds: isSelf ? [] : selectedClientIds,
       date,
       startTime,
-      endTime,
+      endTime: computedEnd,
       price: isSelf ? 0 : Math.max(0, Number(price) || 0),
       isPaid: isSelf ? false : isPaid,
       title: isSelf ? title.trim() || 'Особисте тренування' : undefined,
@@ -187,7 +230,12 @@ export function BookingModal({
       onClose={onClose}
       title={editingEntry ? 'Редагувати запис' : 'Записати тренування'}
       footer={
-        <button type="submit" form="booking-form" className="btn-primary w-full">
+        <button
+          type="submit"
+          form="booking-form"
+          disabled={!isSelf && availableHours.length === 0}
+          className="btn-primary w-full"
+        >
           {editingEntry ? 'Зберегти зміни' : 'Записати'}
         </button>
       }
@@ -287,66 +335,116 @@ export function BookingModal({
         )}
 
         {/* Date & Time */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div>
-            <label className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
-              Дата
-            </label>
-            <input
-              type="date"
-              className="input-field"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
-              Початок
-            </label>
-            <input
-              type="time"
-              className="input-field"
-              value={startTime}
-              onChange={(e) => handleStartTimeChange(e.target.value)}
-              required
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
-              Кінець
-            </label>
-            <input
-              type="time"
-              className="input-field"
-              value={endTime}
-              onChange={(e) => setEndTime(e.target.value)}
-              required
-            />
-          </div>
-        </div>
+        {!isSelf ? (
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+                Дата
+              </label>
+              <input
+                type="date"
+                className="input-field"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+              />
+            </div>
 
-        {/* Duration Quick Pills */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
-            Тривалість:
-          </span>
-          {DURATION_PRESETS.map((mins) => (
-            <button
-              key={mins}
-              type="button"
-              onClick={() => setEndTime(addMinutesToTime(startTime, mins))}
-              className="min-h-9 rounded-lg border px-3 text-xs font-semibold"
-              style={{
-                backgroundColor: currentDuration === mins ? 'var(--accent)' : 'var(--surface-2)',
-                color: currentDuration === mins ? 'var(--accent-text)' : 'var(--text)',
-                borderColor: 'var(--border)',
-              }}
-            >
-              {mins} хв
-            </button>
-          ))}
-        </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+                Час (60 хв)
+              </label>
+              {availableHours.length > 0 ? (
+                <select
+                  className="input-field"
+                  value={startTime}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setStartTime(next);
+                    setEndTime(addMinutesToTime(next, 60));
+                  }}
+                  required
+                >
+                  {availableHours.map((slot) => (
+                    <option key={slot} value={slot}>
+                      {slot} – {addMinutesToTime(slot, 60)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <div
+                  className="input-field flex items-center text-xs font-semibold"
+                  style={{ color: 'var(--danger-text)' }}
+                >
+                  Усі слоти зайняті
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+                  Дата
+                </label>
+                <input
+                  type="date"
+                  className="input-field"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+                  Початок
+                </label>
+                <input
+                  type="time"
+                  className="input-field"
+                  value={startTime}
+                  onChange={(e) => handleSelfStartChange(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+                  Кінець
+                </label>
+                <input
+                  type="time"
+                  className="input-field"
+                  value={endTime}
+                  onChange={(e) => setEndTime(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+                Тривалість:
+              </span>
+              {SELF_DURATION_PRESETS.map((mins) => (
+                <button
+                  key={mins}
+                  type="button"
+                  onClick={() => setEndTime(addMinutesToTime(startTime, mins))}
+                  className="min-h-9 rounded-lg border px-3 text-xs font-semibold"
+                  style={{
+                    backgroundColor:
+                      currentSelfDuration === mins ? 'var(--accent)' : 'var(--surface-2)',
+                    color: currentSelfDuration === mins ? 'var(--accent-text)' : 'var(--text)',
+                    borderColor: 'var(--border)',
+                  }}
+                >
+                  {mins} хв
+                </button>
+              ))}
+            </div>
+          </>
+        )}
 
         {/* Shared Price & Paid Status for Client Sessions */}
         {requiredCount > 0 && (

@@ -14,7 +14,7 @@ describe('Spec 00: database & date utilities', () => {
     const settings = await ensureSettings(testDb);
     expect(settings.currency).toBe('грн');
     expect(settings.workStart).toBe('07:00');
-    expect(settings.workEnd).toBe('22:00');
+    expect(settings.workEnd).toBe('19:00');
     expect(settings.pinEnabled).toBe(false);
     await testDb.delete();
   });

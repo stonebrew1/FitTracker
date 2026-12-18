@@ -13,7 +13,7 @@ import {
   Unlock,
 } from 'lucide-react';
 import { db } from '../../db/database';
-import { formatMoney, getClientsDisplayName, getDayProgress } from '../../domain/calculations';
+import { formatMoney, getAvailableBookingHours, getClientsDisplayName, getDayProgress } from '../../domain/calculations';
 import {
   addDays,
   addMinutesToTime,
@@ -165,7 +165,15 @@ export function ScheduleView({
     if (completionsByDate[dragged.date]?.isCompleted || completionsByDate[targetDate]?.isCompleted) {
       return;
     }
-    const duration = Math.max(30, timeToMinutes(dragged.endTime) - timeToMinutes(dragged.startTime));
+    const duration =
+      dragged.ownerType === 'client'
+        ? 60
+        : Math.max(30, timeToMinutes(dragged.endTime) - timeToMinutes(dragged.startTime));
+    if (dragged.ownerType === 'client') {
+      const targetDayEntries = entriesByDate[targetDate] ?? [];
+      const freeHours = getAvailableBookingHours(targetDayEntries, dragged.id);
+      if (!freeHours.includes(targetStartTime)) return;
+    }
     await db.scheduleEntries.update(dragged.id, {
       date: targetDate,
       startTime: targetStartTime,

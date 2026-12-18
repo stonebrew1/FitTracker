@@ -13,7 +13,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   id: 'default',
   currency: 'грн',
   workStart: '07:00',
-  workEnd: '22:00',
+  workEnd: '19:00',
   slotStepMinutes: 60,
   pinEnabled: false,
 };

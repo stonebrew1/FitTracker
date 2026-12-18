@@ -6,7 +6,7 @@ import type {
   WorkoutDraft,
   WorkoutLog,
 } from '../types';
-import { getMonthPrefix, getShortMonthUk, getWeekDates, parseDateKey } from './dates';
+import { buildTimeSlots, getMonthPrefix, getShortMonthUk, getWeekDates, parseDateKey, timeToMinutes } from './dates';
 import { newId } from '../db/database';
 
 export type MeasurementField = 'weight' | 'chest' | 'belly' | 'waist' | 'hips' | 'thigh';
@@ -444,4 +444,32 @@ export function getClientsDisplayName(
 
 export function isSameDayOrBefore(a: string, b: string): boolean {
   return parseDateKey(a).getTime() <= parseDateKey(b).getTime();
+}
+
+export const CLIENT_BOOKING_HOURS = buildTimeSlots('07:00', '19:00', 60);
+
+/**
+ * Returns unoccupied 60-minute hourly start slots in 07:00..19:00 for a given day.
+ * Cancelled/rescheduled entries and excludeEntryId (when editing) do not block a slot.
+ */
+export function getAvailableBookingHours(
+  entriesForDate: ScheduleEntry[],
+  excludeEntryId?: string
+): string[] {
+  const blocking = entriesForDate.filter(
+    (e) =>
+      e.id !== excludeEntryId &&
+      e.status !== 'cancelled' &&
+      e.status !== 'rescheduled'
+  );
+
+  return CLIENT_BOOKING_HOURS.filter((slot) => {
+    const slotStart = timeToMinutes(slot);
+    const slotEnd = slotStart + 60;
+    return !blocking.some((e) => {
+      const eStart = timeToMinutes(e.startTime);
+      const eEnd = timeToMinutes(e.endTime);
+      return slotStart < eEnd && eStart < slotEnd;
+    });
+  });
 }
