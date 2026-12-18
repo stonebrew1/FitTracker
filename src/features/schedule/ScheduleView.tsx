@@ -186,21 +186,21 @@ export function ScheduleView({
       : 0;
 
   return (
-    <div className="space-y-4">
-      {/* Top Header & Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">
-            {selectedDate === today ? 'Сьогодні' : 'Розклад'}
-          </h1>
-          <p className="text-sm capitalize" style={{ color: 'var(--text-muted)' }}>
-            {formatFullDateUk(selectedDate)}
-          </p>
-        </div>
+    <div className={viewMode === 'day' ? 'mx-auto max-w-2xl space-y-4' : 'space-y-4'}>
+      {/* Top Header (Mobile-first, zero layout jump) */}
+      <div className="space-y-3">
+        {/* Row 1: Title + Date on left, fixed week arrows on right */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-extrabold leading-tight tracking-tight">
+              {selectedDate === today ? 'Сьогодні' : 'Розклад'}
+            </h1>
+            <p className="truncate text-sm capitalize" style={{ color: 'var(--text-muted)' }}>
+              {formatFullDateUk(selectedDate)}
+            </p>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Week navigation */}
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setSelectedDate((d) => addDays(d, -7))}
@@ -209,15 +209,6 @@ export function ScheduleView({
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
-            {selectedDate !== today && (
-              <button
-                type="button"
-                onClick={() => setSelectedDate(today)}
-                className="btn-secondary px-3 text-xs"
-              >
-                Сьогодні
-              </button>
-            )}
             <button
               type="button"
               onClick={() => setSelectedDate((d) => addDays(d, 7))}
@@ -227,47 +218,61 @@ export function ScheduleView({
               <ChevronRight className="h-5 w-5" />
             </button>
           </div>
+        </div>
 
-          {/* Day / Week toggle */}
+        {/* Row 2: + Записати (+ Сьогодні next to it) on left, День/Тиждень toggle pinned right */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              disabled={isSelectedDayLocked}
+              onClick={() => openNewBooking(selectedDate, '10:00')}
+              className="btn-primary shrink-0 px-3.5 text-sm"
+            >
+              <Plus className="h-4 w-4" />
+              Записати
+            </button>
+
+            {selectedDate !== today && (
+              <button
+                type="button"
+                onClick={() => setSelectedDate(today)}
+                className="btn-secondary shrink-0 px-3 text-xs"
+              >
+                Сьогодні
+              </button>
+            )}
+          </div>
+
           <div
-            className="inline-flex rounded-xl border p-1"
+            className="inline-flex shrink-0 rounded-xl border p-1"
             style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
           >
             <button
               type="button"
               onClick={() => setViewMode('day')}
-              className="flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold"
+              className="flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold sm:px-3"
               style={{
                 backgroundColor: viewMode === 'day' ? 'var(--accent)' : 'transparent',
                 color: viewMode === 'day' ? 'var(--accent-text)' : 'var(--text-muted)',
               }}
             >
-              <CalendarDays className="h-3.5 w-3.5" />
+              <CalendarDays className="hidden h-3.5 w-3.5 sm:block" />
               День
             </button>
             <button
               type="button"
               onClick={() => setViewMode('week')}
-              className="flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold"
+              className="flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold sm:px-3"
               style={{
                 backgroundColor: viewMode === 'week' ? 'var(--accent)' : 'transparent',
                 color: viewMode === 'week' ? 'var(--accent-text)' : 'var(--text-muted)',
               }}
             >
-              <Columns3 className="h-3.5 w-3.5" />
+              <Columns3 className="hidden h-3.5 w-3.5 sm:block" />
               Тиждень
             </button>
           </div>
-
-          <button
-            type="button"
-            disabled={isSelectedDayLocked}
-            onClick={() => openNewBooking(selectedDate, '10:00')}
-            className="btn-primary"
-          >
-            <Plus className="h-5 w-5" />
-            Записати
-          </button>
         </div>
       </div>
 
@@ -330,7 +335,7 @@ export function ScheduleView({
 
       {/* DAY VIEW (Setform-inspired strip + vertical list) */}
       {viewMode === 'day' && (
-        <div className="mx-auto max-w-2xl space-y-4">
+        <div className="space-y-4">
           {/* 7-day strip */}
           <div className="grid grid-cols-7 gap-1.5">
             {weekDates.map((dKey) => {
