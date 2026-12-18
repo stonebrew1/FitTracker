@@ -27,6 +27,8 @@ export interface Client {
   id: string;
   name: string;
   phone?: string;
+  telegram?: string;
+  instagram?: string;
   rate: number;
   status: ClientStatus;
   goal?: ClientGoal;

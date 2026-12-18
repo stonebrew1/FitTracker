@@ -19,11 +19,12 @@ import {
   formatMoney,
   MEASUREMENT_FIELDS,
 } from '../../domain/calculations';
-import { formatShortDateUk, getInitials, toDateKey } from '../../domain/dates';
+import { formatNumericDate, formatShortDateUk, getInitials, toDateKey } from '../../domain/dates';
 import {
   CLIENT_GOAL_LABELS,
   SESSION_STATUS_LABELS,
   SESSION_TYPE_LABELS,
+  type BodyMeasurement,
   type Client,
 } from '../../types';
 import { EmptyState, LineSparkline, Modal } from '../../components/ui';
@@ -50,6 +51,7 @@ export function ClientDetailView({
   const [progressTab, setProgressTab] = useState<'measurements' | 'exercises'>('measurements');
   const [editOpen, setEditOpen] = useState(false);
   const [measureOpen, setMeasureOpen] = useState(false);
+  const [editingMeasurement, setEditingMeasurement] = useState<BodyMeasurement | null>(null);
   const [draftsOpen, setDraftsOpen] = useState(false);
   const [selectedExercise, setSelectedExercise] = useState<string | null>(null);
 
@@ -94,7 +96,7 @@ export function ClientDetailView({
       .reverse()
       .filter((m) => typeof m.weight === 'number')
       .map((m) => ({
-        label: formatShortDateUk(m.date),
+        label: formatNumericDate(m.date),
         value: m.weight as number,
       }));
   }, [measurements]);
@@ -183,11 +185,35 @@ export function ClientDetailView({
           </div>
           <div>
             <h1 className="text-xl font-extrabold leading-tight">{client.name}</h1>
-            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>
               {client.goal && <span>{CLIENT_GOAL_LABELS[client.goal]}</span>}
               {client.rate > 0 && <span>· {formatMoney(client.rate, currency)}</span>}
               {client.phone && <span>· {client.phone}</span>}
             </div>
+            {(client.telegram || client.instagram) && (
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                {client.telegram && (
+                  <a
+                    href={`https://t.me/${client.telegram.replace(/^@/, '')}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="pill-self rounded-full px-2.5 py-0.5 font-medium"
+                  >
+                    TG: {client.telegram}
+                  </a>
+                )}
+                {client.instagram && (
+                  <a
+                    href={`https://instagram.com/${client.instagram.replace(/^@/, '')}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="pill-self rounded-full px-2.5 py-0.5 font-medium"
+                  >
+                    IG: {client.instagram}
+                  </a>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -386,7 +412,14 @@ export function ClientDetailView({
                   title="Ще немає замірів"
                   description="Запиши вагу або обхвати — наступного разу тут буде видно різницю."
                   action={
-                    <button type="button" onClick={() => setMeasureOpen(true)} className="btn-primary">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingMeasurement(null);
+                        setMeasureOpen(true);
+                      }}
+                      className="btn-primary"
+                    >
                       <Plus className="h-4 w-4" /> Заміри
                     </button>
                   }
@@ -395,7 +428,10 @@ export function ClientDetailView({
                 <>
                   <button
                     type="button"
-                    onClick={() => setMeasureOpen(true)}
+                    onClick={() => {
+                      setEditingMeasurement(null);
+                      setMeasureOpen(true);
+                    }}
                     className="btn-primary w-full"
                   >
                     <Plus className="h-4 w-4" /> Додати заміри
@@ -405,16 +441,30 @@ export function ClientDetailView({
                     return (
                       <div key={m.id} className="card space-y-2 p-4">
                         <div className="flex items-center justify-between">
-                          <span className="text-sm font-bold">{formatShortDateUk(m.date)}</span>
-                          <button
-                            type="button"
-                            onClick={() => db.measurements.delete(m.id)}
-                            aria-label="Видалити замір"
-                            className="p-1.5"
-                            style={{ color: 'var(--text-muted)' }}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          <span className="text-sm font-bold">{formatNumericDate(m.date)}</span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingMeasurement(m);
+                                setMeasureOpen(true);
+                              }}
+                              aria-label="Редагувати замір"
+                              className="flex h-9 w-9 items-center justify-center rounded-xl"
+                              style={{ color: 'var(--text-muted)' }}
+                            >
+                              <Edit3 className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => db.measurements.delete(m.id)}
+                              aria-label="Видалити замір"
+                              className="flex h-9 w-9 items-center justify-center rounded-xl"
+                              style={{ color: 'var(--text-muted)' }}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
                         </div>
                         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                           {MEASUREMENT_FIELDS.map(({ key, label, unit }) => {
@@ -557,8 +607,12 @@ export function ClientDetailView({
 
       <MeasurementFormModal
         open={measureOpen}
-        onClose={() => setMeasureOpen(false)}
+        onClose={() => {
+          setMeasureOpen(false);
+          setEditingMeasurement(null);
+        }}
         clientId={client.id}
+        editingMeasurement={editingMeasurement}
       />
 
       <DraftsModal

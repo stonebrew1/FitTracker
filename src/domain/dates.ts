@@ -103,6 +103,13 @@ export function formatShortDateUk(dateKey: string): string {
   return `${d.getDate()} ${UK_MONTHS_SHORT[d.getMonth()]}`;
 }
 
+/** Formats YYYY-MM-DD as numeric DD-MM-YYYY (e.g. 18-12-2026). */
+export function formatNumericDate(dateKey: string): string {
+  const [y, m, d] = dateKey.split('-');
+  if (!y || !m || !d) return dateKey;
+  return `${d.padStart(2, '0')}-${m.padStart(2, '0')}-${y}`;
+}
+
 export function formatMonthYearUk(year: number, monthIndex0: number): string {
   return `${UK_MONTHS_NOM[monthIndex0]} ${year}`;
 }

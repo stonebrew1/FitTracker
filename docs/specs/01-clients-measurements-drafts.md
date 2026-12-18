@@ -6,6 +6,8 @@
 - Floating/prominent `+ Клієнт` CTA opens Client Modal:
   - `Ім'я` (required)
   - `Телефон` (optional)
+  - `Нік Telegram` (optional)
+  - `Нік Instagram` (optional)
   - `Ціна за тренування, грн` (optional, default 0)
   - `Мета` (optional preset pills, no gender field): `Сідниці й ноги`, `Маса`, `Сила`, `Схуднення`, `Загальний тонус`, `Здоров'я, відновлення`
   - `Статус` (`Активний / На паузі / Архів`)
@@ -26,7 +28,7 @@
   - `Вага (кг)` (step `0.1`)
   - `Груди (см)`, `Живіт (см)`, `Талія (см)`, `Бедра (см)`, `Стегно (см)` (step `0.1`)
   - `Нотатки` (optional)
-- Chronological list newest → oldest.
+- Chronological list newest → oldest with numeric dates (`DD-MM-YYYY`) and edit/delete actions per entry.
 - Automatic delta vs previous measurement AND vs first measurement (e.g., `-1.5 кг`, `-2.0 см`).
 - Lightweight inline SVG weight chart shown once >= 2 weight measurements exist.
 

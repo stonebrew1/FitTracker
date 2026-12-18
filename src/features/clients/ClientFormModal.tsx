@@ -29,6 +29,8 @@ export function ClientFormModal({
 }: ClientFormModalProps) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [telegram, setTelegram] = useState('');
+  const [instagram, setInstagram] = useState('');
   const [rate, setRate] = useState('');
   const [status, setStatus] = useState<ClientStatus>('active');
   const [goal, setGoal] = useState<ClientGoal | undefined>(undefined);
@@ -39,6 +41,8 @@ export function ClientFormModal({
     if (editingClient) {
       setName(editingClient.name);
       setPhone(editingClient.phone ?? '');
+      setTelegram(editingClient.telegram ?? '');
+      setInstagram(editingClient.instagram ?? '');
       setRate(editingClient.rate ? String(editingClient.rate) : '');
       setStatus(editingClient.status);
       setGoal(editingClient.goal);
@@ -46,6 +50,8 @@ export function ClientFormModal({
     } else {
       setName('');
       setPhone('');
+      setTelegram('');
+      setInstagram('');
       setRate('');
       setStatus('active');
       setGoal(undefined);
@@ -53,30 +59,34 @@ export function ClientFormModal({
     }
   }, [open, editingClient]);
 
+  const normalizeHandle = (raw: string): string | undefined => {
+    const cleaned = raw.trim().replace(/^@+/, '');
+    return cleaned ? `@${cleaned}` : undefined;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return;
 
     const parsedRate = Math.max(0, Number(rate) || 0);
+    const payload = {
+      name: trimmed,
+      phone: phone.trim() || undefined,
+      telegram: normalizeHandle(telegram),
+      instagram: normalizeHandle(instagram),
+      rate: parsedRate,
+      status,
+      goal,
+      notes: notes.trim() || undefined,
+    };
+
     if (editingClient) {
-      await db.clients.update(editingClient.id, {
-        name: trimmed,
-        phone: phone.trim() || undefined,
-        rate: parsedRate,
-        status,
-        goal,
-        notes: notes.trim() || undefined,
-      });
+      await db.clients.update(editingClient.id, payload);
     } else {
       await db.clients.add({
         id: newId(),
-        name: trimmed,
-        phone: phone.trim() || undefined,
-        rate: parsedRate,
-        status,
-        goal,
-        notes: notes.trim() || undefined,
+        ...payload,
         createdAt: new Date().toISOString(),
       });
     }
@@ -126,6 +136,33 @@ export function ClientFormModal({
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
           />
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+              Telegram · необов'язково
+            </label>
+            <input
+              type="text"
+              className="input-field"
+              placeholder="@username"
+              value={telegram}
+              onChange={(e) => setTelegram(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+              Instagram · необов'язково
+            </label>
+            <input
+              type="text"
+              className="input-field"
+              placeholder="@username"
+              value={instagram}
+              onChange={(e) => setInstagram(e.target.value)}
+            />
+          </div>
         </div>
 
         <div>

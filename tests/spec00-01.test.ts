@@ -5,7 +5,7 @@ import {
   computeMeasurementDeltas,
   draftToLoggedExercises,
 } from '../src/domain/calculations';
-import { buildTimeSlots, getInitials, getWeekDates } from '../src/domain/dates';
+import { buildTimeSlots, formatNumericDate, getInitials, getWeekDates } from '../src/domain/dates';
 import type { BodyMeasurement, WorkoutDraft } from '../src/types';
 
 describe('Spec 00: database & date utilities', () => {
@@ -27,9 +27,10 @@ describe('Spec 00: database & date utilities', () => {
     expect(week).toHaveLength(7);
   });
 
-  it('builds time slots and client initials', () => {
+  it('builds time slots, numeric dates, and client initials', () => {
     const slots = buildTimeSlots('07:00', '10:00', 60);
     expect(slots).toEqual(['07:00', '08:00', '09:00', '10:00']);
+    expect(formatNumericDate('2026-12-18')).toBe('18-12-2026');
     expect(getInitials('Оксана Гнатюк')).toBe('ОГ');
     expect(getInitials('Аліна')).toBe('А');
   });
@@ -103,5 +104,34 @@ describe('Spec 01: measurements delta & workout draft conversion', () => {
     expect(logged[0].sets[0].reps).toBe(10);
     expect(logged[0].sets[0].comment).toBe('Пауза внизу 1с');
     expect(logged[0].sets[1].comment).toBeUndefined();
+  });
+
+  it('persists client social handles and supports updating measurements', async () => {
+    const testDb = new TrainerMeowDB(`test_spec01_edits_${Date.now()}`);
+    await testDb.clients.add({
+      id: 'c1',
+      name: 'Аліна',
+      telegram: '@alina_fit',
+      instagram: '@alina.insta',
+      rate: 500,
+      status: 'active',
+      createdAt: '2026-12-18T10:00:00Z',
+    });
+    const savedClient = await testDb.clients.get('c1');
+    expect(savedClient?.telegram).toBe('@alina_fit');
+    expect(savedClient?.instagram).toBe('@alina.insta');
+
+    await testDb.measurements.add({
+      id: 'm1',
+      clientId: 'c1',
+      date: '2026-12-18',
+      weight: 60.5,
+      createdAt: '2026-12-18T10:00:00Z',
+    });
+    await testDb.measurements.update('m1', { weight: 60.0, waist: 67.5 });
+    const updated = await testDb.measurements.get('m1');
+    expect(updated?.weight).toBe(60.0);
+    expect(updated?.waist).toBe(67.5);
+    await testDb.delete();
   });
 });

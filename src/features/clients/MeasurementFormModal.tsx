@@ -2,32 +2,54 @@ import { useEffect, useState } from 'react';
 import { db, newId } from '../../db/database';
 import { MEASUREMENT_FIELDS, type MeasurementField } from '../../domain/calculations';
 import { toDateKey } from '../../domain/dates';
+import type { BodyMeasurement } from '../../types';
 import { Modal } from '../../components/ui';
 
 interface MeasurementFormModalProps {
   open: boolean;
   onClose: () => void;
   clientId: string;
+  editingMeasurement?: BodyMeasurement | null;
 }
 
-export function MeasurementFormModal({ open, onClose, clientId }: MeasurementFormModalProps) {
+const EMPTY_VALUES: Record<MeasurementField, string> = {
+  weight: '',
+  chest: '',
+  belly: '',
+  waist: '',
+  hips: '',
+  thigh: '',
+};
+
+export function MeasurementFormModal({
+  open,
+  onClose,
+  clientId,
+  editingMeasurement,
+}: MeasurementFormModalProps) {
   const [date, setDate] = useState(toDateKey());
-  const [values, setValues] = useState<Record<MeasurementField, string>>({
-    weight: '',
-    chest: '',
-    belly: '',
-    waist: '',
-    hips: '',
-    thigh: '',
-  });
+  const [values, setValues] = useState<Record<MeasurementField, string>>(EMPTY_VALUES);
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
     if (!open) return;
-    setDate(toDateKey());
-    setValues({ weight: '', chest: '', belly: '', waist: '', hips: '', thigh: '' });
-    setNotes('');
-  }, [open]);
+    if (editingMeasurement) {
+      setDate(editingMeasurement.date);
+      setValues({
+        weight: editingMeasurement.weight !== undefined ? String(editingMeasurement.weight) : '',
+        chest: editingMeasurement.chest !== undefined ? String(editingMeasurement.chest) : '',
+        belly: editingMeasurement.belly !== undefined ? String(editingMeasurement.belly) : '',
+        waist: editingMeasurement.waist !== undefined ? String(editingMeasurement.waist) : '',
+        hips: editingMeasurement.hips !== undefined ? String(editingMeasurement.hips) : '',
+        thigh: editingMeasurement.thigh !== undefined ? String(editingMeasurement.thigh) : '',
+      });
+      setNotes(editingMeasurement.notes ?? '');
+    } else {
+      setDate(toDateKey());
+      setValues(EMPTY_VALUES);
+      setNotes('');
+    }
+  }, [open, editingMeasurement]);
 
   const hasAnyValue =
     Object.values(values).some((v) => v.trim() !== '') || notes.trim() !== '';
@@ -43,9 +65,7 @@ export function MeasurementFormModal({ open, onClose, clientId }: MeasurementFor
       return Number.isFinite(num) && num > 0 ? Math.round(num * 10) / 10 : undefined;
     };
 
-    await db.measurements.add({
-      id: newId(),
-      clientId,
+    const payload = {
       date,
       weight: parseOpt(values.weight),
       chest: parseOpt(values.chest),
@@ -54,8 +74,18 @@ export function MeasurementFormModal({ open, onClose, clientId }: MeasurementFor
       hips: parseOpt(values.hips),
       thigh: parseOpt(values.thigh),
       notes: notes.trim() || undefined,
-      createdAt: new Date().toISOString(),
-    });
+    };
+
+    if (editingMeasurement) {
+      await db.measurements.update(editingMeasurement.id, payload);
+    } else {
+      await db.measurements.add({
+        id: newId(),
+        clientId,
+        ...payload,
+        createdAt: new Date().toISOString(),
+      });
+    }
     onClose();
   };
 
@@ -63,7 +93,7 @@ export function MeasurementFormModal({ open, onClose, clientId }: MeasurementFor
     <Modal
       open={open}
       onClose={onClose}
-      title="Нові заміри тіла"
+      title={editingMeasurement ? 'Редагувати заміри' : 'Нові заміри тіла'}
       footer={
         <button
           type="submit"
@@ -71,7 +101,7 @@ export function MeasurementFormModal({ open, onClose, clientId }: MeasurementFor
           disabled={!hasAnyValue}
           className="btn-primary w-full"
         >
-          Зберегти заміри
+          {editingMeasurement ? 'Зберегти зміни' : 'Зберегти заміри'}
         </button>
       }
     >
