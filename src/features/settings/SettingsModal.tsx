@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
+  Cloud,
+  CloudOff,
   Download,
   FileSpreadsheet,
   Lock,
+  LogOut,
+  RefreshCw,
   ShieldOff,
   Upload,
 } from 'lucide-react';
@@ -16,6 +21,7 @@ import {
   importBackupPayload,
 } from '../../domain/backup';
 import { toDateKey } from '../../domain/dates';
+import type { CloudSyncController } from '../../hooks/useCloudSync';
 import type { AppSettings, ThemeMode } from '../../types';
 import { Modal } from '../../components/ui';
 import { ExerciseCatalogContent } from '../exercises/ExerciseCatalogModal';
@@ -27,6 +33,7 @@ interface SettingsModalProps {
   initialTab: SettingsTab;
   settings: AppSettings;
   theme: ThemeMode;
+  cloud: CloudSyncController;
   onSetTheme: (theme: ThemeMode) => void;
   onLockNow: () => void;
   onClose: () => void;
@@ -37,6 +44,7 @@ export function SettingsModal({
   initialTab,
   settings,
   theme,
+  cloud,
   onSetTheme,
   onLockNow,
   onClose,
@@ -58,6 +66,13 @@ export function SettingsModal({
   );
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Cloud auth form state
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authNotice, setAuthNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
   useEffect(() => {
     if (!open) return;
     setTab(initialTab);
@@ -69,7 +84,29 @@ export function SettingsModal({
     setPinConfirm('');
     setPinMessage(null);
     setBackupMessage(null);
+    setAuthNotice(null);
   }, [open, initialTab, settings]);
+
+  const handleCloudAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!authEmail.trim() || authPassword.length < 6) {
+      setAuthNotice({ type: 'err', text: 'Введи email і пароль (мінімум 6 символів)' });
+      return;
+    }
+    setAuthBusy(true);
+    setAuthNotice(null);
+    const res =
+      authMode === 'signin'
+        ? await cloud.signIn(authEmail, authPassword)
+        : await cloud.signUp(authEmail, authPassword);
+    setAuthBusy(false);
+    if (!res.ok) {
+      setAuthNotice({ type: 'err', text: res.message ?? 'Помилка авторизації' });
+    } else {
+      setAuthPassword('');
+      setAuthNotice({ type: 'ok', text: res.message ?? 'Вхід виконано' });
+    }
+  };
 
   const handleSaveGeneral = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -165,7 +202,7 @@ export function SettingsModal({
             [
               ['exercises', 'Вправи'],
               ['general', 'Загальні'],
-              ['backup', 'Бекап'],
+              ['backup', 'Хмара і бекап'],
             ] as const
           ).map(([id, label]) => {
             const active = tab === id;
@@ -382,13 +419,185 @@ export function SettingsModal({
           </div>
         )}
 
-        {/* Tab 3: Backup & Export */}
+        {/* Tab 3: Cloud Sync & Backup */}
         {tab === 'backup' && (
-          <div className="space-y-3">
-            <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              Усі дані зберігаються локально на цьому пристрої. Регулярно роби резервну копію в JSON,
-              щоб легко перенести базу на інший пристрій або відновити її після очищення браузера.
-            </p>
+          <div className="space-y-4">
+            {/* Cloud Sync Card */}
+            <div className="card-subtle space-y-3 p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  {cloud.syncState === 'offline' ? (
+                    <CloudOff className="h-4 w-4" strokeWidth={1.5} style={{ color: 'var(--text-muted)' }} />
+                  ) : (
+                    <Cloud className="h-4 w-4" strokeWidth={1.5} style={{ color: 'var(--accent-strong)' }} />
+                  )}
+                  <span className="text-sm font-medium">Хмарна синхронізація</span>
+                </div>
+                <span
+                  className={`badge ${
+                    cloud.syncState === 'synced'
+                      ? 'pill-completed'
+                      : cloud.syncState === 'conflict' || cloud.syncState === 'error'
+                      ? 'pill-planned'
+                      : 'pill-self'
+                  }`}
+                >
+                  {cloud.syncState === 'synced'
+                    ? 'Синхронізовано'
+                    : cloud.syncState === 'syncing'
+                    ? 'Синхронізація'
+                    : cloud.syncState === 'offline'
+                    ? 'Офлайн'
+                    : cloud.syncState === 'conflict'
+                    ? 'Конфлікт'
+                    : cloud.syncState === 'error'
+                    ? 'Помилка'
+                    : 'Локально'}
+                </span>
+              </div>
+
+              {!cloud.isConfigured ? (
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                  Додай секрети <span className="num">VITE_SUPABASE_URL</span> та{' '}
+                  <span className="num">VITE_SUPABASE_ANON_KEY</span> у GitHub Secrets (або{' '}
+                  <span className="num">.env.local</span>), щоб увімкнути синхронізацію між iPhone і
+                  ПК.
+                </p>
+              ) : cloud.user ? (
+                <div className="space-y-3">
+                  <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    <p>
+                      Акаунт: <span className="num" style={{ color: 'var(--text)' }}>{cloud.user.email}</span>
+                    </p>
+                    {cloud.lastSyncedAt && (
+                      <p className="mt-0.5">
+                        Остання синхронізація:{' '}
+                        <span className="num">
+                          {new Date(cloud.lastSyncedAt).toLocaleString('uk-UA')}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+
+                  {cloud.error && (
+                    <p
+                      className="rounded-[10px] px-3 py-2 text-xs font-medium"
+                      style={{ backgroundColor: 'var(--danger-bg)', color: 'var(--danger-text)' }}
+                    >
+                      {cloud.error}
+                    </p>
+                  )}
+
+                  {cloud.syncState === 'conflict' && (
+                    <div
+                      className="space-y-2.5 rounded-[10px] border p-3"
+                      style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+                    >
+                      <div className="flex items-start gap-2 text-xs">
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
+                        <p style={{ color: 'var(--text-secondary)' }}>
+                          Дані змінилися одночасно на цьому пристрої та в хмарі. Обери, яку версію
+                          зберегти:
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <button
+                          type="button"
+                          onClick={() => void cloud.resolveConflict('push')}
+                          className="btn-primary text-xs"
+                        >
+                          Залишити цей пристрій
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void cloud.resolveConflict('pull')}
+                          className="btn-secondary text-xs"
+                        >
+                          Завантажити з хмари
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={cloud.syncState === 'syncing'}
+                      onClick={() => void cloud.syncNow()}
+                      className="btn-primary text-xs"
+                    >
+                      <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
+                      Синхронізувати
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void cloud.signOut()}
+                      className="btn-secondary text-xs"
+                    >
+                      <LogOut className="h-4 w-4" strokeWidth={1.5} />
+                      Вийти
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleCloudAuth} className="space-y-2.5">
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                    Увійди на iPhone і на ПК в один акаунт, щоб розклад, клієнти та щоденник
+                    синхронізувалися автоматично.
+                  </p>
+
+                  {authNotice && (
+                    <p
+                      className="rounded-[10px] px-3 py-2 text-xs font-medium"
+                      style={{
+                        backgroundColor:
+                          authNotice.type === 'ok' ? 'var(--accent)' : 'var(--danger-bg)',
+                        color:
+                          authNotice.type === 'ok' ? 'var(--accent-text)' : 'var(--danger-text)',
+                      }}
+                    >
+                      {authNotice.text}
+                    </p>
+                  )}
+
+                  <input
+                    type="email"
+                    className="input-field min-h-10 text-sm"
+                    placeholder="Email"
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    required
+                  />
+                  <input
+                    type="password"
+                    className="input-field min-h-10 text-sm"
+                    placeholder="Пароль (мін. 6 символів)"
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    required
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      type="submit"
+                      disabled={authBusy}
+                      className="btn-primary flex-1 text-xs"
+                    >
+                      {authMode === 'signin' ? 'Увійти' : 'Створити акаунт'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode((m) => (m === 'signin' ? 'signup' : 'signin'));
+                        setAuthNotice(null);
+                      }}
+                      className="btn-secondary text-xs"
+                    >
+                      {authMode === 'signin' ? 'Реєстрація' : 'Вже є акаунт'}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
 
             {backupMessage && (
               <div
@@ -407,9 +616,9 @@ export function SettingsModal({
 
             <div className="card-subtle space-y-2.5 p-3.5">
               <p className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
-                Повна резервна копія (усі таблиці)
+                Локальна резервна копія (JSON)
               </p>
-              <button type="button" onClick={handleExportJson} className="btn-primary w-full">
+              <button type="button" onClick={handleExportJson} className="btn-secondary w-full">
                 <Download className="h-4 w-4" strokeWidth={1.5} />
                 Експорт JSON
               </button>

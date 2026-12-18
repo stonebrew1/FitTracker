@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, DEFAULT_SETTINGS, ensureSettings } from './db/database';
 import { useTheme } from './hooks/useTheme';
+import { useCloudSync } from './hooks/useCloudSync';
 import { Layout } from './components/Layout';
 import { ClientsView } from './features/clients/ClientsView';
 import { ScheduleView } from './features/schedule/ScheduleView';
@@ -20,6 +21,7 @@ import type { Client, MainTab, ScheduleEntry } from './types';
 
 export function App() {
   const { theme, setTheme, toggleTheme } = useTheme();
+  const cloud = useCloudSync();
   const [activeTab, setActiveTab] = useState<MainTab>('schedule');
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [preselectedBookingClient, setPreselectedBookingClient] = useState<Client | null>(null);
@@ -80,7 +82,9 @@ export function App() {
       theme={theme}
       onToggleTheme={toggleTheme}
       onOpenSettings={() => openSettings('exercises')}
+      onOpenCloudStatus={() => openSettings('backup')}
       saveStatus={saveStatus}
+      cloudState={cloud.syncState}
     >
       {activeWorkout ? (
         <WorkoutLoggerView
@@ -126,6 +130,7 @@ export function App() {
         initialTab={settingsTab}
         settings={settings}
         theme={theme}
+        cloud={cloud}
         onSetTheme={setTheme}
         onLockNow={() => setPinUnlocked(false)}
         onClose={() => setSettingsOpen(false)}

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Calendar, Contrast, Dumbbell, Settings, Users, Wallet } from 'lucide-react';
 import type { MainTab, ThemeMode } from '../types';
+import type { CloudSyncState } from '../sync/cloudSync';
 
 interface LayoutProps {
   activeTab: MainTab;
@@ -8,7 +9,9 @@ interface LayoutProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   onOpenSettings: () => void;
+  onOpenCloudStatus: () => void;
   saveStatus: 'saved' | 'saving';
+  cloudState: CloudSyncState;
   children: ReactNode;
 }
 
@@ -47,9 +50,32 @@ export function Layout({
   theme,
   onToggleTheme,
   onOpenSettings,
+  onOpenCloudStatus,
   saveStatus,
+  cloudState,
   children,
 }: LayoutProps) {
+  const statusLabel =
+    saveStatus === 'saving'
+      ? 'Збереження'
+      : cloudState === 'syncing'
+      ? 'Синхронізація'
+      : cloudState === 'synced'
+      ? 'Хмара ок'
+      : cloudState === 'offline'
+      ? 'Офлайн'
+      : cloudState === 'conflict'
+      ? 'Конфлікт'
+      : cloudState === 'error'
+      ? 'Помилка'
+      : 'Збережено';
+
+  const statusDotColor =
+    cloudState === 'conflict' || cloudState === 'error'
+      ? 'var(--danger-text)'
+      : saveStatus === 'saving' || cloudState === 'syncing' || cloudState === 'offline'
+      ? 'var(--text-muted)'
+      : 'var(--accent-strong)';
   return (
     <div
       className="flex min-h-dvh flex-col"
@@ -100,21 +126,29 @@ export function Layout({
             })}
           </nav>
 
-          {/* Right Controls: Live saved signature dot, ЧБ toggle, Settings */}
+          {/* Right Controls: Live saved/sync signature dot, ЧБ toggle, Settings */}
           <div className="flex items-center gap-2">
-            <span
-              className="hidden items-center gap-2 text-xs sm:inline-flex"
-              style={{ color: 'var(--text-muted)' }}
+            <button
+              type="button"
+              onClick={onOpenCloudStatus}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-xs transition-colors duration-150"
+              style={{
+                color:
+                  cloudState === 'conflict' || cloudState === 'error'
+                    ? 'var(--danger-text)'
+                    : 'var(--text-muted)',
+              }}
+              title="Стан збереження та хмарної синхронізації"
             >
               <span
                 className="h-2 w-2 rounded-full transition-colors duration-150"
-                style={{
-                  backgroundColor:
-                    saveStatus === 'saving' ? 'var(--text-muted)' : 'var(--accent-strong)',
-                }}
+                style={{ backgroundColor: statusDotColor }}
               />
-              <span className="num">{saveStatus === 'saving' ? 'Збереження' : 'Збережено'}</span>
-            </span>
+              <span className="num hidden sm:inline">{statusLabel}</span>
+              {(cloudState === 'conflict' || cloudState === 'offline') && (
+                <span className="num sm:hidden">{statusLabel}</span>
+              )}
+            </button>
 
             <button
               type="button"

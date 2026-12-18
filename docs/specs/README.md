@@ -10,3 +10,4 @@ Spec-Driven Development plan for **trainer.meow** (offline-first personal traine
 | 03 | [Workout Logger](./03-workout-logger.md) | Per-client sets/reps/weights inside sessions, previous weight hints, `+1 підхід`, exercise history |
 | 04 | [Finances & My Workouts](./04-finances-and-my-workouts.md) | Day/Week/Month KPIs, debtors, bar chart, isolated personal trainer workout log |
 | 05 | [Settings, PIN, Backup & Deploy](./05-settings-pin-backup-pwa.md) | Optional 4-digit PIN, JSON export/import + CSV export, PWA offline & GitHub Pages workflow |
+| 06 | [Cloud Sync (Supabase Free)](./06-cloud-sync-supabase.md) | Offline-first Email+Password sync between iPhone & PC with RLS & conflict guard |
