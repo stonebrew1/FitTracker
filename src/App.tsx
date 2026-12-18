@@ -5,19 +5,22 @@ import { useTheme } from './hooks/useTheme';
 import { Layout } from './components/Layout';
 import { EmptyState } from './components/ui';
 import { ClientsView } from './features/clients/ClientsView';
-import type { Client, MainTab } from './types';
+import { ScheduleView } from './features/schedule/ScheduleView';
+import type { Client, MainTab, ScheduleEntry } from './types';
 
 export function App() {
   const { theme, toggleTheme } = useTheme();
-  const [activeTab, setActiveTab] = useState<MainTab>('clients');
+  const [activeTab, setActiveTab] = useState<MainTab>('schedule');
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+  const [preselectedBookingClient, setPreselectedBookingClient] = useState<Client | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     void ensureSettings();
   }, []);
 
-  const settings = useLiveQuery(() => db.settings.get('default'), [], DEFAULT_SETTINGS) ?? DEFAULT_SETTINGS;
+  const settings =
+    useLiveQuery(() => db.settings.get('default'), [], DEFAULT_SETTINGS) ?? DEFAULT_SETTINGS;
 
   const showNotice = (msg: string) => {
     setNotice(msg);
@@ -28,8 +31,15 @@ export function App() {
     showNotice(`Щоденник тренування (${workoutLogId.slice(0, 6)}…) буде підключено у Spec 03.`);
   };
 
+  const handleOpenSessionWorkout = (entry: ScheduleEntry) => {
+    showNotice(
+      `Щоденник для сесії ${entry.startTime} (${entry.sessionType}) буде підключено у Spec 03.`
+    );
+  };
+
   const handleBookSessionForClient = (client: Client) => {
-    showNotice(`Запис у розклад для «${client.name}» буде підключено у Spec 02.`);
+    setPreselectedBookingClient(client);
+    setActiveTab('schedule');
   };
 
   return (
@@ -41,16 +51,24 @@ export function App() {
       }}
       theme={theme}
       onToggleTheme={toggleTheme}
-      onOpenSettings={() => showNotice('Налаштування, PIN та JSON/CSV бекап будуть реалізовані у Spec 05.')}
+      onOpenSettings={() =>
+        showNotice('Налаштування, PIN та JSON/CSV бекап будуть реалізовані у Spec 05.')
+      }
       saveStatus="saved"
     >
       {notice && (
-        <div
-          className="card-subtle mb-4 px-4 py-3 text-sm font-medium"
-          role="status"
-        >
+        <div className="card-subtle mb-4 px-4 py-3 text-sm font-medium" role="status">
           {notice}
         </div>
+      )}
+
+      {activeTab === 'schedule' && (
+        <ScheduleView
+          settings={settings}
+          preselectedClient={preselectedBookingClient}
+          onClearPreselectedClient={() => setPreselectedBookingClient(null)}
+          onOpenSessionWorkout={handleOpenSessionWorkout}
+        />
       )}
 
       {activeTab === 'clients' && (
@@ -60,13 +78,6 @@ export function App() {
           onSelectClient={setSelectedClientId}
           onOpenWorkoutLog={handleOpenWorkoutLog}
           onBookSessionForClient={handleBookSessionForClient}
-        />
-      )}
-
-      {activeTab === 'schedule' && (
-        <EmptyState
-          title="Розклад (Spec 02)"
-          description="Тижнева сітка, мобільний вигляд дня, запис Персональне / Спліт / Тріо та кнопка «Завершити день» — наступний спек."
         />
       )}
 

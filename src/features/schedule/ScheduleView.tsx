@@ -1,0 +1,656 @@
+import { useMemo, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import {
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Columns3,
+  Dumbbell,
+  Lock,
+  Plus,
+  Unlock,
+} from 'lucide-react';
+import { db } from '../../db/database';
+import { formatMoney, getClientsDisplayName, getDayProgress } from '../../domain/calculations';
+import {
+  addDays,
+  addMinutesToTime,
+  buildTimeSlots,
+  formatFullDateUk,
+  getInitials,
+  getShortWeekday,
+  parseDateKey,
+  timeToMinutes,
+  toDateKey,
+  getWeekDates,
+} from '../../domain/dates';
+import {
+  SESSION_STATUS_LABELS,
+  SESSION_TYPE_LABELS,
+  type AppSettings,
+  type Client,
+  type DayCompletion,
+  type ScheduleEntry,
+} from '../../types';
+import { EmptyState } from '../../components/ui';
+import { BookingModal } from './BookingModal';
+import { SessionActionModal } from './SessionActionModal';
+import { DayCloseModal } from './DayCloseModal';
+
+interface ScheduleViewProps {
+  settings: AppSettings;
+  preselectedClient?: Client | null;
+  onClearPreselectedClient: () => void;
+  onOpenSessionWorkout: (entry: ScheduleEntry) => void;
+}
+
+function initialViewMode(): 'day' | 'week' {
+  if (typeof window !== 'undefined' && window.innerWidth >= 1024) return 'week';
+  return 'day';
+}
+
+export function ScheduleView({
+  settings,
+  preselectedClient,
+  onClearPreselectedClient,
+  onOpenSessionWorkout,
+}: ScheduleViewProps) {
+  const today = toDateKey();
+  const [selectedDate, setSelectedDate] = useState(today);
+  const [viewMode, setViewMode] = useState<'day' | 'week'>(initialViewMode);
+
+  const [bookingOpen, setBookingOpen] = useState(Boolean(preselectedClient));
+  const [bookingDate, setBookingDate] = useState<string | undefined>(undefined);
+  const [bookingTime, setBookingTime] = useState<string | undefined>(undefined);
+  const [editingEntry, setEditingEntry] = useState<ScheduleEntry | null>(null);
+  const [activeEntryId, setActiveEntryId] = useState<string | null>(null);
+
+  const [dayCloseOpen, setDayCloseOpen] = useState(false);
+  const [dayCloseSummary, setDayCloseSummary] = useState<DayCompletion | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+
+  const weekDates = useMemo(() => getWeekDates(selectedDate), [selectedDate]);
+  const weekStart = weekDates[0];
+  const weekEnd = weekDates[6];
+
+  const clients = useLiveQuery(() => db.clients.toArray(), [], []);
+  const clientsById = useMemo(
+    () => Object.fromEntries(clients.map((c) => [c.id, c])),
+    [clients]
+  );
+
+  const weekEntries = useLiveQuery(
+    () =>
+      db.scheduleEntries
+        .where('date')
+        .between(weekStart, weekEnd, true, true)
+        .toArray(),
+    [weekStart, weekEnd],
+    []
+  );
+
+  const weekCompletions = useLiveQuery(
+    () =>
+      db.dayCompletions
+        .where('date')
+        .between(weekStart, weekEnd, true, true)
+        .toArray(),
+    [weekStart, weekEnd],
+    []
+  );
+
+  const completionsByDate = useMemo(
+    () => Object.fromEntries(weekCompletions.map((c) => [c.date, c])),
+    [weekCompletions]
+  );
+
+  const entriesByDate = useMemo(() => {
+    const map: Record<string, ScheduleEntry[]> = {};
+    for (const d of weekDates) map[d] = [];
+    for (const e of weekEntries) {
+      if (!map[e.date]) map[e.date] = [];
+      map[e.date].push(e);
+    }
+    for (const d of Object.keys(map)) {
+      map[d].sort((a, b) => a.startTime.localeCompare(b.startTime));
+    }
+    return map;
+  }, [weekDates, weekEntries]);
+
+  const selectedDayEntries = entriesByDate[selectedDate] ?? [];
+  const selectedDayCompletion = completionsByDate[selectedDate];
+  const isSelectedDayLocked = Boolean(selectedDayCompletion?.isCompleted);
+  const dayProgress = useMemo(() => getDayProgress(selectedDayEntries), [selectedDayEntries]);
+
+  const activeEntry = useMemo(
+    () => weekEntries.find((e) => e.id === activeEntryId) ?? null,
+    [weekEntries, activeEntryId]
+  );
+
+  const timeSlots = useMemo(
+    () => buildTimeSlots(settings.workStart, settings.workEnd, settings.slotStepMinutes),
+    [settings.workStart, settings.workEnd, settings.slotStepMinutes]
+  );
+
+  const openNewBooking = (date = selectedDate, time = '10:00') => {
+    setEditingEntry(null);
+    setBookingDate(date);
+    setBookingTime(time);
+    setBookingOpen(true);
+  };
+
+  const closeBooking = () => {
+    setBookingOpen(false);
+    setEditingEntry(null);
+    onClearPreselectedClient();
+  };
+
+  const toggleQuickCompleted = async (entry: ScheduleEntry) => {
+    if (completionsByDate[entry.date]?.isCompleted) return;
+    const nextStatus = entry.status === 'completed' ? 'planned' : 'completed';
+    await db.scheduleEntries.update(entry.id, { status: nextStatus });
+  };
+
+  const handleUnlockDay = async () => {
+    await db.dayCompletions.delete(selectedDate);
+  };
+
+  const handleDropOnSlot = async (targetDate: string, targetStartTime: string) => {
+    if (!draggingId) return;
+    const dragged = weekEntries.find((e) => e.id === draggingId);
+    setDraggingId(null);
+    if (!dragged) return;
+    if (completionsByDate[dragged.date]?.isCompleted || completionsByDate[targetDate]?.isCompleted) {
+      return;
+    }
+    const duration = Math.max(30, timeToMinutes(dragged.endTime) - timeToMinutes(dragged.startTime));
+    await db.scheduleEntries.update(dragged.id, {
+      date: targetDate,
+      startTime: targetStartTime,
+      endTime: addMinutesToTime(targetStartTime, duration),
+    });
+  };
+
+  const statusPillClass = (entry: ScheduleEntry): string => {
+    if (entry.ownerType === 'self') return 'pill-self';
+    if (entry.status === 'completed') return 'pill-completed';
+    if (entry.status === 'cancelled') return 'pill-cancelled';
+    return 'pill-planned';
+  };
+
+  const progressPct =
+    dayProgress.totalActiveCount > 0
+      ? Math.round((dayProgress.completedCount / dayProgress.totalActiveCount) * 100)
+      : 0;
+
+  return (
+    <div className="space-y-4">
+      {/* Top Header & Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight">
+            {selectedDate === today ? 'Сьогодні' : 'Розклад'}
+          </h1>
+          <p className="text-sm capitalize" style={{ color: 'var(--text-muted)' }}>
+            {formatFullDateUk(selectedDate)}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Week navigation */}
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setSelectedDate((d) => addDays(d, -7))}
+              aria-label="Попередній тиждень"
+              className="btn-secondary h-11 w-11 px-0"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            {selectedDate !== today && (
+              <button
+                type="button"
+                onClick={() => setSelectedDate(today)}
+                className="btn-secondary px-3 text-xs"
+              >
+                Сьогодні
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSelectedDate((d) => addDays(d, 7))}
+              aria-label="Наступний тиждень"
+              className="btn-secondary h-11 w-11 px-0"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </div>
+
+          {/* Day / Week toggle */}
+          <div
+            className="inline-flex rounded-xl border p-1"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode('day')}
+              className="flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold"
+              style={{
+                backgroundColor: viewMode === 'day' ? 'var(--accent)' : 'transparent',
+                color: viewMode === 'day' ? 'var(--accent-text)' : 'var(--text-muted)',
+              }}
+            >
+              <CalendarDays className="h-3.5 w-3.5" />
+              День
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('week')}
+              className="flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold"
+              style={{
+                backgroundColor: viewMode === 'week' ? 'var(--accent)' : 'transparent',
+                color: viewMode === 'week' ? 'var(--accent-text)' : 'var(--text-muted)',
+              }}
+            >
+              <Columns3 className="h-3.5 w-3.5" />
+              Тиждень
+            </button>
+          </div>
+
+          <button
+            type="button"
+            disabled={isSelectedDayLocked}
+            onClick={() => openNewBooking(selectedDate, '10:00')}
+            className="btn-primary"
+          >
+            <Plus className="h-5 w-5" />
+            Записати
+          </button>
+        </div>
+      </div>
+
+      {/* Day Progress & Close Day Widget */}
+      <div className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex-1 space-y-1.5">
+          <div className="flex items-center gap-2">
+            {isSelectedDayLocked ? (
+              <span className="pill-completed inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold">
+                <Lock className="h-3.5 w-3.5" /> День закрито
+              </span>
+            ) : (
+              <span className="text-sm font-bold">
+                Виконано: {dayProgress.completedCount} із {dayProgress.totalActiveCount} клієнтів
+              </span>
+            )}
+            {dayProgress.completedPaidIncome > 0 && (
+              <span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+                · {formatMoney(dayProgress.completedPaidIncome, settings.currency)}
+              </span>
+            )}
+          </div>
+          <div
+            className="h-2 w-full overflow-hidden rounded-full"
+            style={{ backgroundColor: 'var(--surface-2)' }}
+          >
+            <div
+              className="h-full rounded-full transition-all"
+              style={{
+                width: `${isSelectedDayLocked ? 100 : progressPct}%`,
+                backgroundColor: 'var(--accent-strong)',
+              }}
+            />
+          </div>
+        </div>
+
+        {isSelectedDayLocked ? (
+          <button
+            type="button"
+            onClick={handleUnlockDay}
+            className="btn-secondary shrink-0 text-xs"
+          >
+            <Unlock className="h-4 w-4" />
+            Розблокувати день
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setDayCloseSummary(null);
+              setDayCloseOpen(true);
+            }}
+            className="btn-secondary shrink-0 text-xs"
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            Завершити день
+          </button>
+        )}
+      </div>
+
+      {/* DAY VIEW (Setform-inspired strip + vertical list) */}
+      {viewMode === 'day' && (
+        <div className="mx-auto max-w-2xl space-y-4">
+          {/* 7-day strip */}
+          <div className="grid grid-cols-7 gap-1.5">
+            {weekDates.map((dKey) => {
+              const selected = dKey === selectedDate;
+              const isToday = dKey === today;
+              const dayItems = (entriesByDate[dKey] ?? []).filter((e) => e.status !== 'cancelled');
+              const isClosed = Boolean(completionsByDate[dKey]?.isCompleted);
+              const dayNum = parseDateKey(dKey).getDate();
+
+              return (
+                <button
+                  key={dKey}
+                  type="button"
+                  onClick={() => setSelectedDate(dKey)}
+                  className="flex min-h-18 flex-col items-center justify-center gap-1 rounded-2xl border py-2 transition-colors"
+                  style={{
+                    backgroundColor: selected ? 'var(--accent)' : 'var(--surface)',
+                    color: selected ? 'var(--accent-text)' : 'var(--text)',
+                    borderColor: isToday && !selected ? 'var(--accent-strong)' : 'var(--border)',
+                  }}
+                >
+                  <span className="text-[11px] font-medium opacity-75">
+                    {getShortWeekday(dKey)}
+                  </span>
+                  <span className="text-base font-extrabold leading-none">{dayNum}</span>
+                  <div className="flex h-2.5 items-center gap-0.5">
+                    {isClosed ? (
+                      <Check className="h-3 w-3" strokeWidth={3} />
+                    ) : (
+                      dayItems.slice(0, 4).map((it) => (
+                        <span
+                          key={it.id}
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{
+                            backgroundColor: selected
+                              ? 'var(--accent-text)'
+                              : 'var(--accent-strong)',
+                          }}
+                        />
+                      ))
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Vertical Day Sessions List */}
+          {selectedDayEntries.length === 0 ? (
+            <EmptyState
+              title="На цей день записів немає"
+              description="Додай персональне, спліт, тріо або власне тренування у розклад."
+              action={
+                !isSelectedDayLocked ? (
+                  <button
+                    type="button"
+                    onClick={() => openNewBooking(selectedDate, '10:00')}
+                    className="btn-primary"
+                  >
+                    <Plus className="h-4 w-4" /> Записати тренування
+                  </button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <div className="space-y-2.5">
+              {selectedDayEntries.map((entry) => {
+                const isClient = entry.ownerType === 'client';
+                const label = isClient
+                  ? getClientsDisplayName(entry.clientIds, clientsById)
+                  : entry.title || 'Особисте тренування';
+                const isDone = entry.status === 'completed';
+
+                return (
+                  <div key={entry.id} className="flex items-stretch gap-3">
+                    <div className="flex w-13 shrink-0 flex-col items-end justify-center pt-0.5 text-right">
+                      <span className="text-sm font-extrabold">{entry.startTime}</span>
+                      <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        {entry.endTime}
+                      </span>
+                    </div>
+
+                    <div className="card flex min-w-0 flex-1 items-center gap-3 p-3.5">
+                      <button
+                        type="button"
+                        onClick={() => setActiveEntryId(entry.id)}
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                      >
+                        <div
+                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xs font-bold ${statusPillClass(entry)}`}
+                        >
+                          {isClient ? (
+                            getInitials(label)
+                          ) : (
+                            <Dumbbell className="h-4 w-4" />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p
+                              className={`truncate text-sm font-bold ${
+                                entry.status === 'cancelled' ? 'line-through opacity-60' : ''
+                              }`}
+                            >
+                              {label}
+                            </p>
+                            {entry.sessionType !== 'personal' && (
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${statusPillClass(entry)}`}
+                              >
+                                {SESSION_TYPE_LABELS[entry.sessionType]}
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>
+                            {SESSION_STATUS_LABELS[entry.status]}
+                            {isClient
+                              ? ` · ${formatMoney(entry.price, settings.currency)} · ${
+                                  entry.isPaid ? 'Оплачено' : 'Не оплачено'
+                                }`
+                              : ' · Особистий час'}
+                          </p>
+                        </div>
+                      </button>
+
+                      {/* 1-tap Done checkmark */}
+                      {entry.status !== 'cancelled' && (
+                        <button
+                          type="button"
+                          disabled={isSelectedDayLocked}
+                          onClick={() => toggleQuickCompleted(entry)}
+                          aria-label={isDone ? 'Зняти відмітку Виконано' : 'Позначити Виконано'}
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors disabled:opacity-40"
+                          style={{
+                            backgroundColor: isDone ? 'var(--accent)' : 'var(--surface-2)',
+                            color: isDone ? 'var(--accent-text)' : 'var(--text-muted)',
+                            borderColor: isDone ? 'var(--accent-strong)' : 'var(--border)',
+                          }}
+                        >
+                          <Check className="h-5 w-5" strokeWidth={2.5} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* WEEKLY 7-COLUMN GRID VIEW */}
+      {viewMode === 'week' && (
+        <div className="card overflow-x-auto">
+          <div className="min-w-[720px]">
+            {/* Day Column Headers */}
+            <div
+              className="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              <div className="p-2 text-center text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+                Час
+              </div>
+              {weekDates.map((dKey) => {
+                const isSelected = dKey === selectedDate;
+                const isToday = dKey === today;
+                const isClosed = Boolean(completionsByDate[dKey]?.isCompleted);
+                return (
+                  <button
+                    key={dKey}
+                    type="button"
+                    onClick={() => {
+                      setSelectedDate(dKey);
+                    }}
+                    className="flex flex-col items-center justify-center border-l py-2.5 text-center transition-colors"
+                    style={{
+                      borderColor: 'var(--border)',
+                      backgroundColor: isSelected ? 'var(--surface-2)' : 'transparent',
+                    }}
+                  >
+                    <span className="text-[11px] font-semibold uppercase" style={{ color: 'var(--text-muted)' }}>
+                      {getShortWeekday(dKey)}
+                    </span>
+                    <span
+                      className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-full text-sm font-extrabold"
+                      style={{
+                        backgroundColor: isToday ? 'var(--accent)' : 'transparent',
+                        color: isToday ? 'var(--accent-text)' : 'var(--text)',
+                      }}
+                    >
+                      {parseDateKey(dKey).getDate()}
+                    </span>
+                    {isClosed && (
+                      <span className="mt-0.5 text-[10px] font-bold" style={{ color: 'var(--accent-strong)' }}>
+                        ✓ закрито
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Hourly Rows */}
+            {timeSlots.map((slot) => {
+              const slotStartMin = timeToMinutes(slot);
+              const slotEndMin = slotStartMin + settings.slotStepMinutes;
+
+              return (
+                <div
+                  key={slot}
+                  className="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b last:border-b-0"
+                  style={{ borderColor: 'var(--border)' }}
+                >
+                  <div
+                    className="flex items-start justify-center pt-2 text-xs font-semibold"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    {slot}
+                  </div>
+                  {weekDates.map((dKey) => {
+                    const isClosed = Boolean(completionsByDate[dKey]?.isCompleted);
+                    const slotEntries = (entriesByDate[dKey] ?? []).filter((e) => {
+                      const m = timeToMinutes(e.startTime);
+                      return m >= slotStartMin && m < slotEndMin;
+                    });
+
+                    return (
+                      <div
+                        key={dKey}
+                        onDragOver={(ev) => {
+                          if (!isClosed) ev.preventDefault();
+                        }}
+                        onDrop={() => handleDropOnSlot(dKey, slot)}
+                        onClick={() => {
+                          if (!isClosed && slotEntries.length === 0) {
+                            setSelectedDate(dKey);
+                            openNewBooking(dKey, slot);
+                          }
+                        }}
+                        className="min-h-14 space-y-1 border-l p-1 transition-colors"
+                        style={{
+                          borderColor: 'var(--border)',
+                          cursor: !isClosed && slotEntries.length === 0 ? 'pointer' : 'default',
+                        }}
+                      >
+                        {slotEntries.map((entry) => {
+                          const label =
+                            entry.ownerType === 'client'
+                              ? getClientsDisplayName(entry.clientIds, clientsById)
+                              : entry.title || 'Особисте';
+                          return (
+                            <button
+                              key={entry.id}
+                              type="button"
+                              draggable={!isClosed}
+                              onDragStart={() => setDraggingId(entry.id)}
+                              onClick={(ev) => {
+                                ev.stopPropagation();
+                                setSelectedDate(dKey);
+                                setActiveEntryId(entry.id);
+                              }}
+                              className={`block w-full rounded-lg px-2 py-1.5 text-left text-[11px] leading-tight font-semibold ${statusPillClass(entry)}`}
+                            >
+                              <div className="truncate font-bold">{label}</div>
+                              <div className="mt-0.5 flex items-center justify-between opacity-80">
+                                <span>{entry.startTime}</span>
+                                {entry.ownerType === 'client' && (
+                                  <span>{entry.isPaid ? '₴✓' : '₴'}</span>
+                                )}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Modals */}
+      <BookingModal
+        open={bookingOpen || Boolean(preselectedClient)}
+        onClose={closeBooking}
+        currency={settings.currency}
+        initialDate={bookingDate ?? selectedDate}
+        initialStartTime={bookingTime ?? '10:00'}
+        initialClient={preselectedClient}
+        editingEntry={editingEntry}
+      />
+
+      <SessionActionModal
+        entry={activeEntry}
+        clientsById={clientsById}
+        currency={settings.currency}
+        isDayLocked={activeEntry ? Boolean(completionsByDate[activeEntry.date]?.isCompleted) : false}
+        onClose={() => setActiveEntryId(null)}
+        onEdit={(entry) => {
+          setEditingEntry(entry);
+          setBookingOpen(true);
+        }}
+        onOpenWorkout={onOpenSessionWorkout}
+      />
+
+      <DayCloseModal
+        open={dayCloseOpen}
+        date={selectedDate}
+        entriesForDay={selectedDayEntries}
+        clientsById={clientsById}
+        currency={settings.currency}
+        summaryResult={dayCloseSummary}
+        onClosed={(res) => setDayCloseSummary(res)}
+        onClose={() => {
+          setDayCloseOpen(false);
+          setDayCloseSummary(null);
+        }}
+      />
+    </div>
+  );
+}
