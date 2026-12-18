@@ -459,7 +459,7 @@ export function SettingsModal({
               {!cloud.isConfigured ? (
                 <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                   Додай секрети <span className="num">VITE_SUPABASE_URL</span> та{' '}
-                  <span className="num">VITE_SUPABASE_ANON_KEY</span> у GitHub Secrets (або{' '}
+                  <span className="num">VITE_SUPABASE_PUBLISHABLE_KEY</span> у GitHub Secrets (або{' '}
                   <span className="num">.env.local</span>), щоб увімкнути синхронізацію між iPhone і
                   ПК.
                 </p>

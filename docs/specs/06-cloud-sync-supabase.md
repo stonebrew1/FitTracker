@@ -8,7 +8,7 @@
 ## 2. Authentication (iOS PWA Safe)
 - **Email + Password** via Supabase Auth (`signInWithPassword` / `signUp` / `signOut`).
 - Avoids Magic Link redirect issues on iOS Home Screen PWAs where mail links open Safari instead of the standalone PWA.
-- Credentials live in build-time environment variables (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) injected via GitHub Repository Secrets in `.github/workflows/deploy.yml` (and `.env.local` for local dev).
+- Credentials live in build-time environment variables (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, with legacy `VITE_SUPABASE_ANON_KEY` fallback) injected via GitHub Repository Secrets in `.github/workflows/deploy.yml` (and `.env.local` for local dev). Never expose Supabase `secret` keys in the client.
 
 ## 3. Supabase Schema & Security (`supabase/schema.sql`)
 - Single table `public.trainer_snapshots`:
