@@ -64,101 +64,103 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.card {
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  box-shadow: var(--shadow);
-}
+@layer components {
+  .card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+  }
 
-.card-subtle {
-  background-color: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-}
+  .card-subtle {
+    background-color: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
 
-.btn-primary {
-  background-color: var(--accent);
-  color: var(--accent-text);
-  border: 1px solid transparent;
-  border-radius: 14px;
-  min-height: 44px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.625rem 1rem;
-  cursor: pointer;
-}
+  .btn-primary {
+    background-color: var(--accent);
+    color: var(--accent-text);
+    border: 1px solid transparent;
+    border-radius: 14px;
+    min-height: 44px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1rem;
+    cursor: pointer;
+  }
 
-.btn-primary:hover {
-  background-color: var(--accent-hover);
-}
+  .btn-primary:hover {
+    background-color: var(--accent-hover);
+  }
 
-.btn-primary:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
+  .btn-primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 
-.btn-secondary {
-  background-color: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  min-height: 44px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.625rem 1rem;
-  cursor: pointer;
-}
+  .btn-secondary {
+    background-color: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    min-height: 44px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1rem;
+    cursor: pointer;
+  }
 
-.btn-secondary:hover {
-  background-color: var(--surface-2);
-}
+  .btn-secondary:hover {
+    background-color: var(--surface-2);
+  }
 
-.input-field {
-  width: 100%;
-  min-height: 44px;
-  padding: 0.625rem 0.875rem;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background-color: var(--surface-2);
-  color: var(--text);
-  font-size: 0.9375rem;
-  outline: none;
-}
+  .input-field {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.625rem 0.875rem;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background-color: var(--surface-2);
+    color: var(--text);
+    font-size: 0.9375rem;
+    outline: none;
+  }
 
-.input-field:focus {
-  border-color: var(--accent-strong);
-}
+  .input-field:focus {
+    border-color: var(--accent-strong);
+  }
 
-.pill-planned {
-  background-color: var(--planned-bg);
-  color: var(--planned-text);
-}
+  .pill-planned {
+    background-color: var(--planned-bg);
+    color: var(--planned-text);
+  }
 
-.pill-completed {
-  background-color: var(--accent);
-  color: var(--accent-text);
-}
+  .pill-completed {
+    background-color: var(--accent);
+    color: var(--accent-text);
+  }
 
-.pill-self {
-  background-color: var(--self-bg);
-  color: var(--self-text);
-  border: 1px solid var(--border);
-}
+  .pill-self {
+    background-color: var(--self-bg);
+    color: var(--self-text);
+    border: 1px solid var(--border);
+  }
 
-.pill-cancelled {
-  background-color: var(--surface-2);
-  color: var(--text-muted);
-  border: 1px solid var(--border);
-  text-decoration: line-through;
-}
+  .pill-cancelled {
+    background-color: var(--surface-2);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    text-decoration: line-through;
+  }
 
-.safe-bottom {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  .safe-bottom {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
 }
