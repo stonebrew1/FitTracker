@@ -6,6 +6,10 @@ import { Layout } from './components/Layout';
 import { EmptyState } from './components/ui';
 import { ClientsView } from './features/clients/ClientsView';
 import { ScheduleView } from './features/schedule/ScheduleView';
+import {
+  WorkoutLoggerView,
+  type ActiveWorkoutContext,
+} from './features/workout/WorkoutLoggerView';
 import type { Client, MainTab, ScheduleEntry } from './types';
 
 export function App() {
@@ -13,6 +17,8 @@ export function App() {
   const [activeTab, setActiveTab] = useState<MainTab>('schedule');
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [preselectedBookingClient, setPreselectedBookingClient] = useState<Client | null>(null);
+  const [activeWorkout, setActiveWorkout] = useState<ActiveWorkoutContext | null>(null);
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving'>('saved');
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -28,13 +34,11 @@ export function App() {
   };
 
   const handleOpenWorkoutLog = (workoutLogId: string) => {
-    showNotice(`Щоденник тренування (${workoutLogId.slice(0, 6)}…) буде підключено у Spec 03.`);
+    setActiveWorkout({ workoutLogId });
   };
 
   const handleOpenSessionWorkout = (entry: ScheduleEntry) => {
-    showNotice(
-      `Щоденник для сесії ${entry.startTime} (${entry.sessionType}) буде підключено у Spec 03.`
-    );
+    setActiveWorkout({ scheduleEntryId: entry.id });
   };
 
   const handleBookSessionForClient = (client: Client) => {
@@ -46,6 +50,7 @@ export function App() {
     <Layout
       activeTab={activeTab}
       onSelectTab={(tab) => {
+        setActiveWorkout(null);
         setActiveTab(tab);
         if (tab !== 'clients') setSelectedClientId(null);
       }}
@@ -54,7 +59,7 @@ export function App() {
       onOpenSettings={() =>
         showNotice('Налаштування, PIN та JSON/CSV бекап будуть реалізовані у Spec 05.')
       }
-      saveStatus="saved"
+      saveStatus={saveStatus}
     >
       {notice && (
         <div className="card-subtle mb-4 px-4 py-3 text-sm font-medium" role="status">
@@ -62,37 +67,47 @@ export function App() {
         </div>
       )}
 
-      {activeTab === 'schedule' && (
-        <ScheduleView
-          settings={settings}
-          preselectedClient={preselectedBookingClient}
-          onClearPreselectedClient={() => setPreselectedBookingClient(null)}
-          onOpenSessionWorkout={handleOpenSessionWorkout}
+      {activeWorkout ? (
+        <WorkoutLoggerView
+          context={activeWorkout}
+          onClose={() => setActiveWorkout(null)}
+          onSaveStatusChange={setSaveStatus}
         />
-      )}
+      ) : (
+        <>
+          {activeTab === 'schedule' && (
+            <ScheduleView
+              settings={settings}
+              preselectedClient={preselectedBookingClient}
+              onClearPreselectedClient={() => setPreselectedBookingClient(null)}
+              onOpenSessionWorkout={handleOpenSessionWorkout}
+            />
+          )}
 
-      {activeTab === 'clients' && (
-        <ClientsView
-          currency={settings.currency}
-          selectedClientId={selectedClientId}
-          onSelectClient={setSelectedClientId}
-          onOpenWorkoutLog={handleOpenWorkoutLog}
-          onBookSessionForClient={handleBookSessionForClient}
-        />
-      )}
+          {activeTab === 'clients' && (
+            <ClientsView
+              currency={settings.currency}
+              selectedClientId={selectedClientId}
+              onSelectClient={setSelectedClientId}
+              onOpenWorkoutLog={handleOpenWorkoutLog}
+              onBookSessionForClient={handleBookSessionForClient}
+            />
+          )}
 
-      {activeTab === 'finances' && (
-        <EmptyState
-          title="Фінанси (Spec 04)"
-          description="Дохід за день / тиждень / місяць, середній чек, боржники та графік виручки — у Spec 04."
-        />
-      )}
+          {activeTab === 'finances' && (
+            <EmptyState
+              title="Фінанси (Spec 04)"
+              description="Дохід за день / тиждень / місяць, середній чек, боржники та графік виручки — у Spec 04."
+            />
+          )}
 
-      {activeTab === 'my' && (
-        <EmptyState
-          title="Мої тренування (Spec 04)"
-          description="Ізольований особистий щоденник тренера з рекордами — у Spec 04."
-        />
+          {activeTab === 'my' && (
+            <EmptyState
+              title="Мої тренування (Spec 04)"
+              description="Ізольований особистий щоденник тренера з рекордами — у Spec 04."
+            />
+          )}
+        </>
       )}
     </Layout>
   );

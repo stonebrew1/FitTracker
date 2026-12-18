@@ -306,10 +306,12 @@ export function findPreviousExerciseHint(
   );
   if (!ex || ex.sets.length === 0) return null;
 
-  // Pick heaviest set (or last set if equal weights) as the representative working weight
-  let best = ex.sets[ex.sets.length - 1];
+  // Pick top set (heaviest weight, tie-breaking by higher reps)
+  let best = ex.sets[0];
   for (const s of ex.sets) {
-    if (s.weight > best.weight) best = s;
+    if (s.weight > best.weight || (s.weight === best.weight && s.reps > best.reps)) {
+      best = s;
+    }
   }
 
   return {
