@@ -45,7 +45,14 @@ export const db = new TrainerMeowDB();
 
 export async function ensureSettings(database: TrainerMeowDB = db): Promise<AppSettings> {
   const existing = await database.settings.get('default');
-  if (existing) return existing;
+  if (existing) {
+    if (existing.workEnd > '19:00') {
+      const migrated = { ...existing, workEnd: '19:00' };
+      await database.settings.put(migrated);
+      return migrated;
+    }
+    return existing;
+  }
   await database.settings.put(DEFAULT_SETTINGS);
   return DEFAULT_SETTINGS;
 }

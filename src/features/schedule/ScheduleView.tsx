@@ -129,10 +129,10 @@ export function ScheduleView({
     [weekEntries, activeEntryId]
   );
 
-  const timeSlots = useMemo(
-    () => buildTimeSlots(settings.workStart, settings.workEnd, settings.slotStepMinutes),
-    [settings.workStart, settings.workEnd, settings.slotStepMinutes]
-  );
+  const timeSlots = useMemo(() => {
+    const cappedEnd = settings.workEnd > '19:00' ? '19:00' : settings.workEnd;
+    return buildTimeSlots(settings.workStart, cappedEnd, settings.slotStepMinutes);
+  }, [settings.workStart, settings.workEnd, settings.slotStepMinutes]);
 
   const openNewBooking = (date = selectedDate, time = '10:00') => {
     setEditingEntry(null);
@@ -194,7 +194,11 @@ export function ScheduleView({
       : 0;
 
   return (
-    <div className={viewMode === 'day' ? 'mx-auto max-w-2xl space-y-4' : 'space-y-4'}>
+    <div
+      className={
+        viewMode === 'day' ? 'mx-auto max-w-2xl space-y-4' : 'space-y-2.5'
+      }
+    >
       {/* Top Header (Mobile-first, zero layout jump) */}
       <div className="space-y-3">
         {/* Row 1: Title + Date on left, fixed week arrows on right */}
@@ -285,26 +289,32 @@ export function ScheduleView({
       </div>
 
       {/* Day Progress & Close Day Widget */}
-      <div className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex-1 space-y-1.5">
+      <div
+        className={`card flex ${
+          viewMode === 'week'
+            ? 'flex-row items-center justify-between gap-2.5 px-3.5 py-2.5'
+            : 'flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between'
+        }`}
+      >
+        <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-2">
             {isSelectedDayLocked ? (
               <span className="pill-completed inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold">
                 <Lock className="h-3.5 w-3.5" /> День закрито
               </span>
             ) : (
-              <span className="text-sm font-bold">
+              <span className="truncate text-xs font-bold sm:text-sm">
                 Виконано: {dayProgress.completedCount} із {dayProgress.totalActiveCount} клієнтів
               </span>
             )}
             {dayProgress.completedPaidIncome > 0 && (
-              <span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+              <span className="shrink-0 text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
                 · {formatMoney(dayProgress.completedPaidIncome, settings.currency)}
               </span>
             )}
           </div>
           <div
-            className="h-2 w-full overflow-hidden rounded-full"
+            className="h-1.5 w-full overflow-hidden rounded-full"
             style={{ backgroundColor: 'var(--surface-2)' }}
           >
             <div
@@ -321,10 +331,12 @@ export function ScheduleView({
           <button
             type="button"
             onClick={handleUnlockDay}
-            className="btn-secondary shrink-0 text-xs"
+            className={`btn-secondary shrink-0 text-xs ${
+              viewMode === 'week' ? 'min-h-9 px-2.5 py-1' : ''
+            }`}
           >
-            <Unlock className="h-4 w-4" />
-            Розблокувати день
+            <Unlock className="h-3.5 w-3.5" />
+            <span>{viewMode === 'week' ? 'Розблокувати' : 'Розблокувати день'}</span>
           </button>
         ) : (
           <button
@@ -333,10 +345,12 @@ export function ScheduleView({
               setDayCloseSummary(null);
               setDayCloseOpen(true);
             }}
-            className="btn-secondary shrink-0 text-xs"
+            className={`btn-secondary shrink-0 text-xs ${
+              viewMode === 'week' ? 'min-h-9 px-2.5 py-1' : ''
+            }`}
           >
-            <CheckCircle2 className="h-4 w-4" />
-            Завершити день
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            <span>{viewMode === 'week' ? 'Завершити' : 'Завершити день'}</span>
           </button>
         )}
       </div>
@@ -522,20 +536,20 @@ export function ScheduleView({
                     onClick={() => {
                       setSelectedDate(dKey);
                     }}
-                    className="flex flex-col items-center justify-center border-l py-1.5 text-center transition-colors sm:py-2.5"
+                    className="flex flex-col items-center justify-center border-l py-1 text-center transition-colors sm:py-2"
                     style={{
                       borderColor: 'var(--border)',
                       backgroundColor: isSelected ? 'var(--surface-2)' : 'transparent',
                     }}
                   >
                     <span
-                      className="text-[10px] font-semibold uppercase sm:text-[11px]"
+                      className="text-[9px] font-semibold uppercase leading-none sm:text-[11px]"
                       style={{ color: 'var(--text-muted)' }}
                     >
                       {getShortWeekday(dKey)}
                     </span>
                     <span
-                      className="mt-0.5 flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold sm:h-7 sm:w-7 sm:text-sm"
+                      className="mt-0.5 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-extrabold sm:h-7 sm:w-7 sm:text-sm"
                       style={{
                         backgroundColor: isToday ? 'var(--accent)' : 'transparent',
                         color: isToday ? 'var(--accent-text)' : 'var(--text)',
@@ -545,7 +559,7 @@ export function ScheduleView({
                     </span>
                     {isClosed && (
                       <span
-                        className="mt-0.5 text-[9px] font-bold sm:text-[10px]"
+                        className="text-[8px] font-bold leading-none sm:text-[10px]"
                         style={{ color: 'var(--accent-strong)' }}
                       >
                         ✓
@@ -568,7 +582,7 @@ export function ScheduleView({
                   style={{ borderColor: 'var(--border)' }}
                 >
                   <div
-                    className="flex items-start justify-center pt-1.5 text-[10px] font-semibold tabular-nums sm:pt-2 sm:text-xs"
+                    className="flex items-center justify-center text-[10px] font-semibold tabular-nums sm:text-xs"
                     style={{ color: 'var(--text-muted)' }}
                   >
                     {slot}
@@ -593,7 +607,7 @@ export function ScheduleView({
                             openNewBooking(dKey, slot);
                           }
                         }}
-                        className="min-h-11 space-y-0.5 border-l p-0.5 transition-colors sm:min-h-14 sm:space-y-1 sm:p-1"
+                        className="min-h-8 space-y-0.5 border-l p-0.5 transition-colors sm:min-h-11 sm:p-1"
                         style={{
                           borderColor: 'var(--border)',
                           cursor: !isClosed && slotEntries.length === 0 ? 'pointer' : 'default',
@@ -616,10 +630,10 @@ export function ScheduleView({
                                 setActiveEntryId(entry.id);
                               }}
                               title={`${entry.startTime} ${label}`}
-                              className={`block w-full overflow-hidden rounded-md px-1 py-1 text-left text-[9px] leading-tight font-semibold sm:rounded-lg sm:px-2 sm:py-1.5 sm:text-[11px] ${statusPillClass(entry)}`}
+                              className={`block w-full overflow-hidden rounded px-1 py-0.5 text-left text-[9px] leading-tight font-semibold sm:rounded-lg sm:px-2 sm:py-1 sm:text-[11px] ${statusPillClass(entry)}`}
                             >
                               <div className="truncate font-bold">{label}</div>
-                              <div className="mt-0.5 hidden items-center justify-between opacity-80 sm:flex">
+                              <div className="hidden items-center justify-between opacity-80 sm:flex">
                                 <span>{entry.startTime}</span>
                                 {entry.ownerType === 'client' && (
                                   <span>{entry.isPaid ? '₴✓' : '₴'}</span>
