@@ -117,32 +117,30 @@ export function MyWorkoutsView({
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-extrabold leading-tight tracking-tight">
-            Мої тренування
-          </h1>
+          <h1 className="text-2xl font-medium leading-tight">Мої тренування</h1>
           <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
             Особистий щоденник · не враховується у фінансах
           </p>
         </div>
         <button type="button" onClick={handleStartNow} className="btn-primary shrink-0 px-3.5 text-sm">
-          <Play className="h-4 w-4" />
+          <Play className="h-4 w-4" strokeWidth={1.5} />
           Почати
         </button>
       </div>
 
       {/* Personal Stats Summary */}
-      <div className="card grid grid-cols-2 gap-2.5 p-3.5">
-        <div className="card-subtle p-3 text-center">
+      <div className="card grid grid-cols-2 gap-3 p-4">
+        <div className="card-subtle p-3">
           <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
             Цього місяця
           </p>
-          <p className="mt-0.5 text-2xl font-extrabold">{thisMonthCount}</p>
+          <p className="num mt-1 text-2xl font-medium">{thisMonthCount}</p>
         </div>
-        <div className="card-subtle p-3 text-center">
+        <div className="card-subtle p-3">
           <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
             Усього тренувань
           </p>
-          <p className="mt-0.5 text-2xl font-extrabold">{selfLogs.length}</p>
+          <p className="num mt-1 text-2xl font-medium">{selfLogs.length}</p>
         </div>
       </div>
 
@@ -155,19 +153,16 @@ export function MyWorkoutsView({
         }}
         className="btn-secondary w-full text-sm"
       >
-        <CalendarPlus className="h-4 w-4" />
+        <CalendarPlus className="h-4 w-4" strokeWidth={1.5} />
         Запланувати особисте тренування
       </button>
 
       {/* Sub-tabs: Щоденник · Заплановані тренування */}
-      <div
-        className="grid grid-cols-2 gap-1 rounded-2xl border p-1"
-        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-      >
+      <div className="segmented grid grid-cols-2 gap-1">
         {(
           [
             ['logs', 'Щоденник'],
-            ['planned', `Заплановані тренування (${upcomingSelfSlots.length})`],
+            ['planned', `Заплановані тренування`],
           ] as const
         ).map(([id, label]) => {
           const active = subTab === id;
@@ -176,13 +171,16 @@ export function MyWorkoutsView({
               key={id}
               type="button"
               onClick={() => setSubTab(id)}
-              className="min-h-10 rounded-xl px-2 text-xs font-semibold sm:text-sm"
+              className="segmented-item px-2 text-xs sm:text-sm"
               style={{
                 backgroundColor: active ? 'var(--accent)' : 'transparent',
                 color: active ? 'var(--accent-text)' : 'var(--text-muted)',
               }}
             >
               {label}
+              {id === 'planned' && (
+                <span className="num ml-1 opacity-75">{upcomingSelfSlots.length}</span>
+              )}
             </button>
           );
         })}

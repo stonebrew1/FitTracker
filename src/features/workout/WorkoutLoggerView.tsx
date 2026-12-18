@@ -449,14 +449,14 @@ export function WorkoutLoggerView({
             type="button"
             onClick={onClose}
             aria-label="Назад"
-            className="btn-secondary h-11 w-11 shrink-0 px-0"
+            className="btn-secondary h-10 w-10 shrink-0 px-0"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={1.5} />
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-xl font-extrabold leading-tight">{headerTitle}</h1>
+            <h1 className="truncate text-xl font-medium leading-tight">{headerTitle}</h1>
             <p
-              className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs font-medium"
+              className="num mt-0.5 flex flex-wrap items-center gap-x-2 text-xs"
               style={{ color: 'var(--text-muted)' }}
             >
               {date && <span className="whitespace-nowrap">{formatNumericDate(date)}</span>}
@@ -498,11 +498,9 @@ export function WorkoutLoggerView({
       {/* Split / Trio Participant Switcher */}
       {participantClientIds.length > 1 && (
         <div
-          className="grid gap-1.5 rounded-2xl border p-1"
+          className="segmented grid gap-1"
           style={{
             gridTemplateColumns: `repeat(${participantClientIds.length}, minmax(0, 1fr))`,
-            backgroundColor: 'var(--surface)',
-            borderColor: 'var(--border)',
           }}
         >
           {participantClientIds.map((cId, idx) => {
@@ -513,7 +511,7 @@ export function WorkoutLoggerView({
                 key={cId}
                 type="button"
                 onClick={() => setParticipantIndex(idx)}
-                className="min-h-11 truncate rounded-xl px-2 text-sm font-bold transition-colors"
+                className="segmented-item truncate px-2 text-sm"
                 style={{
                   backgroundColor: active ? 'var(--accent)' : 'transparent',
                   color: active ? 'var(--accent-text)' : 'var(--text-muted)',
@@ -664,21 +662,24 @@ export function WorkoutLoggerView({
                     <button
                       type="button"
                       onClick={() => setHistoryExercise(ex.name)}
-                      className="flex items-center gap-1.5 text-left text-base font-extrabold"
+                      className="flex items-center gap-1.5 text-left text-base font-medium"
                     >
                       <span className="truncate">{ex.name}</span>
                       <History
                         className="h-4 w-4 shrink-0"
+                        strokeWidth={1.5}
                         style={{ color: 'var(--text-muted)' }}
                       />
                     </button>
                     {hint && (
                       <p
-                        className="mt-0.5 text-xs font-semibold"
+                        className="mt-0.5 text-xs"
                         style={{ color: 'var(--accent-strong)' }}
                       >
-                        Минулого разу ({formatNumericDate(hint.date)}): {hint.weight} кг ×{' '}
-                        {hint.reps} повт.
+                        Минулого разу (<span className="num">{formatNumericDate(hint.date)}</span>):{' '}
+                        <span className="num font-medium">
+                          {hint.weight} кг × {hint.reps}
+                        </span>
                       </p>
                     )}
                   </div>
@@ -751,7 +752,7 @@ export function WorkoutLoggerView({
                     <div key={s.id} className="space-y-1.5">
                       <div className="grid grid-cols-[28px_1fr_1fr_36px] items-center gap-2">
                         <span
-                          className="text-center text-xs font-bold"
+                          className="num text-center text-xs"
                           style={{ color: 'var(--text-muted)' }}
                         >
                           {idx + 1}
@@ -762,7 +763,7 @@ export function WorkoutLoggerView({
                           min="0"
                           inputMode="decimal"
                           aria-label={`Підхід ${idx + 1}, вага`}
-                          className="input-field min-h-11 px-2.5 text-center font-bold"
+                          className="input-field num min-h-11 px-2.5 text-center font-medium"
                           value={s.weight === 0 ? '' : s.weight}
                           placeholder="0"
                           onChange={(e) =>
@@ -776,7 +777,7 @@ export function WorkoutLoggerView({
                           min="0"
                           inputMode="numeric"
                           aria-label={`Підхід ${idx + 1}, повторення`}
-                          className="input-field min-h-11 px-2.5 text-center font-bold"
+                          className="input-field num min-h-11 px-2.5 text-center font-medium"
                           value={s.reps === 0 ? '' : s.reps}
                           placeholder="0"
                           onChange={(e) =>
@@ -789,10 +790,10 @@ export function WorkoutLoggerView({
                           type="button"
                           onClick={() => handleRemoveSet(ex.id, s.id)}
                           aria-label="Видалити підхід"
-                          className="flex h-9 w-9 items-center justify-center rounded-xl"
+                          className="flex h-9 w-9 items-center justify-center rounded-lg"
                           style={{ color: 'var(--text-muted)' }}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                         </button>
                       </div>
 

@@ -473,11 +473,11 @@ export function BookingModal({
             <button
               type="button"
               onClick={() => setIsPaid((v) => !v)}
-              className={`min-h-11 rounded-xl border px-3 text-sm font-bold ${
+              className={`min-h-11 rounded-[10px] border px-3 text-sm font-medium ${
                 isPaid ? 'pill-completed' : 'btn-secondary'
               }`}
             >
-              {isPaid ? '✓ Оплачено' : 'Не оплачено'}
+              {isPaid ? 'Оплачено' : 'Не оплачено'}
             </button>
           </div>
         )}

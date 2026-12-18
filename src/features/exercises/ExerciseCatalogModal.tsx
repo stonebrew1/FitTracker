@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Check, Edit3, Plus, Search, Sparkles, Trash2, X } from 'lucide-react';
+import { Check, Edit3, Plus, Search, Trash2, X } from 'lucide-react';
 import { db, newId } from '../../db/database';
 import { normalizeExerciseName } from '../../domain/calculations';
 import { MUSCLE_GROUPS, type ExerciseCatalogItem } from '../../types';
@@ -244,7 +244,7 @@ export function ExerciseCatalogModal({ open, onClose }: ExerciseCatalogModalProp
             description="Додай свої вправи вище або завантаж базовий стартовий набір із технікою в 1 тап."
             action={
               <button type="button" onClick={handleSeedStarters} className="btn-secondary text-xs">
-                <Sparkles className="h-4 w-4" />
+                <Plus className="h-4 w-4" strokeWidth={1.5} />
                 Додати базовий набір ({STARTER_EXERCISES.length})
               </button>
             }

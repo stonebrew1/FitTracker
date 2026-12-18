@@ -166,8 +166,8 @@ export function FinancesView({ currency }: FinancesViewProps) {
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="text-2xl font-extrabold leading-tight tracking-tight">Фінанси</h1>
-          <p className="truncate text-sm" style={{ color: 'var(--text-muted)' }}>
+          <h1 className="text-2xl font-medium leading-tight">Фінанси</h1>
+          <p className="num truncate text-xs" style={{ color: 'var(--text-muted)' }}>
             {periodSubtitle}
           </p>
         </div>
@@ -179,7 +179,11 @@ export function FinancesView({ currency }: FinancesViewProps) {
             aria-label={hideAmounts ? 'Показати суми' : 'Приховати суми'}
             className="btn-secondary h-11 w-11 px-0"
           >
-            {hideAmounts ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            {hideAmounts ? (
+              <EyeOff className="h-4 w-4" strokeWidth={1.5} />
+            ) : (
+              <Eye className="h-4 w-4" strokeWidth={1.5} />
+            )}
           </button>
           {period !== 'custom' && (
             <>
@@ -189,7 +193,7 @@ export function FinancesView({ currency }: FinancesViewProps) {
                 aria-label="Попередній період"
                 className="btn-secondary h-11 w-11 px-0"
               >
-                <ChevronLeft className="h-5 w-5" />
+                <ChevronLeft className="h-[18px] w-[18px]" strokeWidth={1.5} />
               </button>
               <button
                 type="button"
@@ -197,7 +201,7 @@ export function FinancesView({ currency }: FinancesViewProps) {
                 aria-label="Наступний період"
                 className="btn-secondary h-11 w-11 px-0"
               >
-                <ChevronRight className="h-5 w-5" />
+                <ChevronRight className="h-[18px] w-[18px]" strokeWidth={1.5} />
               </button>
             </>
           )}
@@ -205,10 +209,7 @@ export function FinancesView({ currency }: FinancesViewProps) {
       </div>
 
       {/* Period Switcher (День · Тиждень · Місяць · Період) */}
-      <div
-        className="grid grid-cols-4 gap-1 rounded-2xl border p-1"
-        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-      >
+      <div className="segmented grid grid-cols-4 gap-1">
         {(
           [
             ['day', 'День'],
@@ -223,7 +224,7 @@ export function FinancesView({ currency }: FinancesViewProps) {
               key={id}
               type="button"
               onClick={() => setPeriod(id)}
-              className="min-h-10 rounded-xl text-xs font-semibold transition-colors sm:text-sm"
+              className="segmented-item text-xs sm:text-sm"
               style={{
                 backgroundColor: active ? 'var(--accent)' : 'transparent',
                 color: active ? 'var(--accent-text)' : 'var(--text-muted)',
@@ -276,7 +277,7 @@ export function FinancesView({ currency }: FinancesViewProps) {
                 key={presetId}
                 type="button"
                 onClick={() => applyCustomPreset(presetId)}
-                className="pill-self min-h-8 rounded-full px-3 text-xs font-semibold"
+                className="badge pill-self min-h-8 px-2.5 text-xs"
               >
                 {label}
               </button>
@@ -286,32 +287,32 @@ export function FinancesView({ currency }: FinancesViewProps) {
       )}
 
       {/* Main KPI Card */}
-      <div className="card space-y-4 p-4">
+      <div className="card space-y-4 p-5">
         <div>
-          <p className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
             Отримано за період
           </p>
-          <p className="mt-1 text-4xl font-extrabold tracking-tight">
+          <p className="num mt-1 text-3xl font-medium tracking-tight sm:text-4xl">
             {displayMoney(summary.actualIncome)}
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-3">
           <div className="card-subtle p-3">
-            <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Потенційно (із запланованими)
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              Потенційно
             </p>
-            <p className="mt-0.5 text-base font-extrabold">{displayMoney(summary.potentialIncome)}</p>
+            <p className="num mt-1 text-base font-medium">{displayMoney(summary.potentialIncome)}</p>
           </div>
           <div className="card-subtle p-3">
-            <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
               Проведено тренувань
             </p>
-            <p className="mt-0.5 text-base font-extrabold">
+            <p className="num mt-1 text-base font-medium">
               {summary.completedCount}
               {summary.plannedCount > 0 && (
-                <span className="ml-1 text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
-                  (+{summary.plannedCount} заплан.)
+                <span className="ml-1 text-xs font-normal" style={{ color: 'var(--text-muted)' }}>
+                  +{summary.plannedCount}
                 </span>
               )}
             </p>
@@ -319,10 +320,10 @@ export function FinancesView({ currency }: FinancesViewProps) {
         </div>
       </div>
 
-      {/* Bar Chart */}
+      {/* Bar Chart (muted hairlines + mono labels + single accent on active bar) */}
       {chartBuckets.length > 0 && (
-        <div className="card space-y-3 p-4">
-          <p className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+        <div className="card space-y-3 p-5">
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
             {period === 'month'
               ? 'За пів року'
               : period === 'custom'
@@ -330,85 +331,94 @@ export function FinancesView({ currency }: FinancesViewProps) {
               : 'Дохід по днях тижня'}
           </p>
 
-          <div
-            className="grid items-end gap-1.5 pt-2"
-            style={{
-              gridTemplateColumns: `repeat(${chartBuckets.length}, minmax(0, 1fr))`,
-              height: '132px',
-            }}
-          >
-            {chartBuckets.map((b, idx) => {
-              const pct =
-                b.amount > 0 ? Math.max(10, Math.round((b.amount / maxBucketAmount) * 100)) : 0;
-              return (
-                <div
-                  key={`${b.label}-${idx}`}
-                  className="flex h-full flex-col items-center justify-end gap-1.5"
-                >
-                  <span
-                    className="text-[10px] font-bold tabular-nums"
-                    style={{ color: 'var(--text-muted)' }}
+          <div className="relative pt-2">
+            {/* Muted horizontal gridlines */}
+            <div
+              className="pointer-events-none absolute inset-x-0 top-6 bottom-6 flex flex-col justify-between"
+              aria-hidden="true"
+            >
+              <div className="border-t border-dashed" style={{ borderColor: 'var(--border)' }} />
+              <div className="border-t border-dashed" style={{ borderColor: 'var(--border)' }} />
+              <div className="border-t" style={{ borderColor: 'var(--border)' }} />
+            </div>
+
+            <div
+              className="relative grid items-end gap-2"
+              style={{
+                gridTemplateColumns: `repeat(${chartBuckets.length}, minmax(0, 1fr))`,
+                height: '144px',
+              }}
+            >
+              {chartBuckets.map((b, idx) => {
+                const pct =
+                  b.amount > 0 ? Math.max(8, Math.round((b.amount / maxBucketAmount) * 100)) : 0;
+                return (
+                  <div
+                    key={`${b.label}-${idx}`}
+                    className="flex h-full flex-col items-center justify-end gap-1.5"
                   >
-                    {formatCompactBucket(b.amount)}
-                  </span>
-                  <div className="flex w-full flex-1 items-end justify-center">
-                    <div
-                      className="w-full max-w-10 rounded-t-lg transition-all"
-                      style={{
-                        height: pct > 0 ? `${pct}%` : '4px',
-                        backgroundColor:
-                          b.amount === 0
-                            ? 'var(--border)'
-                            : b.isCurrent
-                            ? 'var(--accent-strong)'
-                            : 'var(--accent)',
-                      }}
-                    />
+                    <span className="num text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                      {formatCompactBucket(b.amount)}
+                    </span>
+                    <div className="flex w-full flex-1 items-end justify-center">
+                      <div
+                        className="w-full max-w-9 rounded-t-[6px] transition-[height,background-color] duration-200"
+                        style={{
+                          height: pct > 0 ? `${pct}%` : '3px',
+                          backgroundColor:
+                            b.amount === 0
+                              ? 'var(--border)'
+                              : b.isCurrent
+                              ? 'var(--accent-strong)'
+                              : 'var(--accent)',
+                        }}
+                      />
+                    </div>
+                    <span
+                      className="num text-[11px]"
+                      style={{ color: b.isCurrent ? 'var(--text)' : 'var(--text-muted)' }}
+                    >
+                      {b.label}
+                    </span>
                   </div>
-                  <span
-                    className="text-[10px] font-semibold"
-                    style={{ color: b.isCurrent ? 'var(--text)' : 'var(--text-muted)' }}
-                  >
-                    {b.label}
-                  </span>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
 
       {/* Client Revenue Breakdown */}
       <div className="space-y-2.5">
-        <h2 className="text-base font-extrabold">Дохід по клієнтах</h2>
+        <h2 className="text-base font-medium">Дохід по клієнтах</h2>
         {clientBreakdown.length === 0 ? (
           <EmptyState
             title="Немає проведених тренувань за період"
-            description="Після завершення тренувань тут з'явиться розбивка доходу по клієнтах."
+            description="Після завершення тренувань тут з'явиться розбивка доходу по клієнтах"
           />
         ) : (
-          <div className="card space-y-3 p-4">
+          <div className="card space-y-3.5 p-4">
             {clientBreakdown.map((row) => {
-              const widthPct = Math.max(8, Math.round((row.amount / maxClientAmount) * 100));
+              const widthPct = Math.max(6, Math.round((row.amount / maxClientAmount) * 100));
               return (
                 <div key={row.key} className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 text-sm">
-                    <span className="truncate font-bold">{row.label}</span>
-                    <span className="shrink-0 font-extrabold">{displayMoney(row.amount)}</span>
+                    <span className="truncate font-medium">{row.label}</span>
+                    <span className="num shrink-0 font-medium">{displayMoney(row.amount)}</span>
                   </div>
                   <div
-                    className="h-2 w-full overflow-hidden rounded-full"
+                    className="h-1.5 w-full overflow-hidden rounded"
                     style={{ backgroundColor: 'var(--surface-2)' }}
                   >
                     <div
-                      className="h-full rounded-full"
+                      className="h-full rounded"
                       style={{
                         width: `${widthPct}%`,
                         backgroundColor: 'var(--accent-strong)',
                       }}
                     />
                   </div>
-                  <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  <p className="num text-[11px]" style={{ color: 'var(--text-muted)' }}>
                     Тренувань: {row.sessionsCount}
                   </p>
                 </div>

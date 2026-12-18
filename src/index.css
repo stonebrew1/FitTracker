@@ -6,41 +6,51 @@
   --bg-subtle: #FAF5F7;
   --surface: #FFFFFF;
   --surface-2: #FFF7F9;
-  --border: #F8D7E3;
+  --border: #F2D2DE;
+  --border-subtle: rgba(45, 55, 72, 0.08);
   --text: #2D3748;
-  --text-muted: #5A6577;
+  --text-secondary: #4A5568;
+  --text-muted: #647082;
   --accent: #D9F0E1;
-  --accent-hover: #C4E8D1;
+  --accent-hover: #C8E9D4;
   --accent-strong: #236B46;
   --accent-text: #15442C;
   --planned-bg: #F8D7E3;
   --planned-text: #7A2444;
-  --self-bg: #ECEFF4;
-  --self-text: #3F4B5E;
-  --danger-bg: #FEE2E2;
+  --self-bg: #F1F3F6;
+  --self-text: #475569;
+  --danger-bg: #FDE8E8;
   --danger-text: #991B1B;
-  --shadow: 0 4px 12px rgba(45, 55, 72, 0.05);
+  --shadow: 0 1px 2px rgba(45, 55, 72, 0.05);
+  --shadow-float: 0 8px 24px rgba(45, 55, 72, 0.08);
+  --inner-highlight: none;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 [data-theme="bw"] {
   --bg: #0D0D0D;
   --bg-subtle: #141414;
-  --surface: #1E1E1E;
-  --surface-2: #262626;
-  --border: #2E2E2E;
-  --text: #FFFFFF;
-  --text-muted: #C4C4C4;
-  --accent: #FFFFFF;
-  --accent-hover: #E5E5E5;
-  --accent-strong: #FFFFFF;
+  --surface: #1B1B1C;
+  --surface-2: #242426;
+  --border: rgba(255, 255, 255, 0.1);
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --text: #F2F2F2;
+  --text-secondary: #BDBDC2;
+  --text-muted: #8E8E95;
+  --accent: #F2F2F2;
+  --accent-hover: #E0E0E0;
+  --accent-strong: #F2F2F2;
   --accent-text: #0D0D0D;
-  --planned-bg: #2D2D2D;
-  --planned-text: #F2F2F2;
-  --self-bg: #181818;
-  --self-text: #BDBDBD;
-  --danger-bg: #2E2E2E;
+  --planned-bg: #2A2A2D;
+  --planned-text: #EDEDED;
+  --self-bg: #161618;
+  --self-text: #A8A8B0;
+  --danger-bg: #2B2B2E;
   --danger-text: #FFFFFF;
   --shadow: none;
+  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 * {
@@ -58,47 +68,91 @@ body,
 
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 400;
   background-color: var(--bg);
   color: var(--text);
-  line-height: 1.3;
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
 }
 
+:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+@keyframes modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @layer components {
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
   .card {
     background-color: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 16px;
-    box-shadow: var(--shadow);
+    border-radius: 14px;
+    box-shadow: var(--shadow), var(--inner-highlight);
   }
 
   .card-subtle {
     background-color: var(--surface-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+  }
+
+  .segmented {
+    background-color: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: 12px;
+    padding: 4px;
+    box-shadow: var(--shadow);
+  }
+
+  .segmented-item {
+    border-radius: 8px;
+    min-height: 36px;
+    font-weight: 500;
+    transition: background-color 150ms var(--ease), color 150ms var(--ease);
   }
 
   .btn-primary {
     background-color: var(--accent);
     color: var(--accent-text);
-    border: 1px solid transparent;
-    border-radius: 14px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
     min-height: 44px;
-    font-weight: 700;
+    font-weight: 500;
+    font-size: 0.875rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
     padding: 0.625rem 1rem;
     cursor: pointer;
+    box-shadow: var(--inner-highlight);
+    transition: background-color 140ms var(--ease), transform 120ms var(--ease), opacity 140ms var(--ease);
   }
 
   .btn-primary:hover {
     background-color: var(--accent-hover);
   }
 
+  .btn-primary:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
   .btn-primary:disabled {
-    opacity: 0.45;
+    opacity: 0.4;
     cursor: not-allowed;
   }
 
@@ -106,35 +160,61 @@ body {
     background-color: var(--surface);
     color: var(--text);
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: 10px;
     min-height: 44px;
-    font-weight: 600;
+    font-weight: 500;
+    font-size: 0.875rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
     padding: 0.625rem 1rem;
     cursor: pointer;
+    box-shadow: var(--shadow), var(--inner-highlight);
+    transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
   }
 
   .btn-secondary:hover {
     background-color: var(--surface-2);
   }
 
+  .btn-secondary:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .btn-secondary:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
   .input-field {
     width: 100%;
     min-height: 44px;
     padding: 0.625rem 0.875rem;
-    border-radius: 12px;
+    border-radius: 10px;
     border: 1px solid var(--border);
     background-color: var(--surface-2);
     color: var(--text);
     font-size: 0.9375rem;
+    font-weight: 400;
     outline: none;
+    transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
   }
 
   .input-field:focus {
     border-color: var(--accent-strong);
+    background-color: var(--surface);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 6px;
+    padding: 0.125rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.4;
   }
 
   .pill-planned {
@@ -150,14 +230,19 @@ body {
   .pill-self {
     background-color: var(--self-bg);
     color: var(--self-text);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-subtle);
   }
 
   .pill-cancelled {
     background-color: var(--surface-2);
     color: var(--text-muted);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-subtle);
     text-decoration: line-through;
+  }
+
+  .modal-sheet {
+    animation: modal-enter 180ms var(--ease) both;
+    box-shadow: var(--shadow-float);
   }
 
   .safe-bottom {

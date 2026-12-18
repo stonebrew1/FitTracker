@@ -13,18 +13,16 @@ export function ExerciseSearchDropdown({
   catalog,
   value,
   onChange,
-  placeholder = 'Пошук або вибір вправи…',
+  placeholder = 'Пошук вправи',
 }: ExerciseSearchDropdownProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState(value);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Sync displayed text when external value changes (e.g. reset after adding)
   useEffect(() => {
     setQuery(value);
   }, [value]);
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     if (!open) return;
     const handleOutside = (e: MouseEvent | TouchEvent) => {
@@ -43,7 +41,6 @@ export function ExerciseSearchDropdown({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    // If input matches currently selected value exactly, show full list so user can easily switch
     if (!q || (value && q === value.trim().toLowerCase())) {
       return catalog;
     }
@@ -66,6 +63,7 @@ export function ExerciseSearchDropdown({
       <div className="relative">
         <Search
           className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2"
+          strokeWidth={1.5}
           style={{ color: 'var(--text-muted)' }}
         />
         <input
@@ -89,7 +87,7 @@ export function ExerciseSearchDropdown({
             }
           }}
         />
-        <div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-0.5">
+        <div className="absolute top-1/2 right-1.5 flex -translate-y-1/2 items-center gap-0.5">
           {query && (
             <button
               type="button"
@@ -102,7 +100,7 @@ export function ExerciseSearchDropdown({
               className="flex h-8 w-8 items-center justify-center rounded-lg"
               style={{ color: 'var(--text-muted)' }}
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" strokeWidth={1.5} />
             </button>
           )}
           <button
@@ -113,7 +111,8 @@ export function ExerciseSearchDropdown({
             style={{ color: 'var(--text-muted)' }}
           >
             <ChevronDown
-              className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`}
+              className={`h-4 w-4 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+              strokeWidth={1.5}
             />
           </button>
         </div>
@@ -122,7 +121,7 @@ export function ExerciseSearchDropdown({
       {open && (
         <div
           role="listbox"
-          className="absolute right-0 left-0 z-40 mt-1.5 max-h-60 overflow-y-auto rounded-2xl border p-1.5 shadow-lg"
+          className="modal-sheet absolute right-0 left-0 z-40 mt-1.5 max-h-60 overflow-y-auto rounded-[14px] border p-1"
           style={{
             backgroundColor: 'var(--surface)',
             borderColor: 'var(--border)',
@@ -142,16 +141,16 @@ export function ExerciseSearchDropdown({
                   role="option"
                   aria-selected={selected}
                   onClick={() => handleSelect(item)}
-                  className="flex min-h-11 w-full flex-col justify-center rounded-xl px-3 py-2 text-left transition-colors"
+                  className="flex min-h-11 w-full flex-col justify-center rounded-[10px] px-3 py-2 text-left transition-colors duration-150"
                   style={{
                     backgroundColor: selected ? 'var(--accent)' : 'transparent',
                     color: selected ? 'var(--accent-text)' : 'var(--text)',
                   }}
                 >
-                  <span className="text-sm font-semibold leading-snug">{item.name}</span>
+                  <span className="text-sm font-medium leading-snug">{item.name}</span>
                   {(item.muscleGroup || item.info) && (
                     <span
-                      className="mt-0.5 line-clamp-1 text-[11px]"
+                      className="mt-0.5 line-clamp-1 text-xs"
                       style={{
                         color: selected ? 'var(--accent-text)' : 'var(--text-muted)',
                         opacity: selected ? 0.85 : 1,

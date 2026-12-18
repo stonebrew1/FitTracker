@@ -204,7 +204,7 @@ export function ScheduleView({
         {/* Row 1: Title + Date on left, fixed week arrows on right */}
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <h1 className="text-2xl font-extrabold leading-tight tracking-tight">
+            <h1 className="text-2xl font-medium leading-tight">
               {selectedDate === today ? 'Сьогодні' : 'Розклад'}
             </h1>
             <p className="truncate text-sm capitalize" style={{ color: 'var(--text-muted)' }}>
@@ -219,7 +219,7 @@ export function ScheduleView({
               aria-label="Попередній тиждень"
               className="btn-secondary h-11 w-11 px-0"
             >
-              <ChevronLeft className="h-5 w-5" />
+              <ChevronLeft className="h-[18px] w-[18px]" strokeWidth={1.5} />
             </button>
             <button
               type="button"
@@ -227,7 +227,7 @@ export function ScheduleView({
               aria-label="Наступний тиждень"
               className="btn-secondary h-11 w-11 px-0"
             >
-              <ChevronRight className="h-5 w-5" />
+              <ChevronRight className="h-[18px] w-[18px]" strokeWidth={1.5} />
             </button>
           </div>
         </div>
@@ -241,7 +241,7 @@ export function ScheduleView({
               onClick={() => openNewBooking(selectedDate, '10:00')}
               className="btn-primary shrink-0 px-3.5 text-sm"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4" strokeWidth={1.5} />
               Записати
             </button>
 
@@ -256,32 +256,29 @@ export function ScheduleView({
             )}
           </div>
 
-          <div
-            className="inline-flex shrink-0 rounded-xl border p-1"
-            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-          >
+          <div className="segmented inline-flex shrink-0">
             <button
               type="button"
               onClick={() => setViewMode('day')}
-              className="flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold sm:px-3"
+              className="segmented-item flex items-center gap-1.5 px-2.5 text-xs sm:px-3"
               style={{
                 backgroundColor: viewMode === 'day' ? 'var(--accent)' : 'transparent',
                 color: viewMode === 'day' ? 'var(--accent-text)' : 'var(--text-muted)',
               }}
             >
-              <CalendarDays className="hidden h-3.5 w-3.5 sm:block" />
+              <CalendarDays className="hidden h-4 w-4 sm:block" strokeWidth={1.5} />
               День
             </button>
             <button
               type="button"
               onClick={() => setViewMode('week')}
-              className="flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold sm:px-3"
+              className="segmented-item flex items-center gap-1.5 px-2.5 text-xs sm:px-3"
               style={{
                 backgroundColor: viewMode === 'week' ? 'var(--accent)' : 'transparent',
                 color: viewMode === 'week' ? 'var(--accent-text)' : 'var(--text-muted)',
               }}
             >
-              <Columns3 className="hidden h-3.5 w-3.5 sm:block" />
+              <Columns3 className="hidden h-4 w-4 sm:block" strokeWidth={1.5} />
               Тиждень
             </button>
           </div>
@@ -292,33 +289,36 @@ export function ScheduleView({
       <div
         className={`card flex ${
           viewMode === 'week'
-            ? 'flex-row items-center justify-between gap-2.5 px-3.5 py-2.5'
+            ? 'flex-row items-center justify-between gap-3 px-3.5 py-2.5'
             : 'flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between'
         }`}
       >
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-center gap-2">
             {isSelectedDayLocked ? (
-              <span className="pill-completed inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold">
-                <Lock className="h-3.5 w-3.5" /> День закрито
+              <span className="badge pill-completed">
+                <Lock className="h-3.5 w-3.5" strokeWidth={1.5} /> День закрито
               </span>
             ) : (
-              <span className="truncate text-xs font-bold sm:text-sm">
-                Виконано: {dayProgress.completedCount} із {dayProgress.totalActiveCount} клієнтів
+              <span className="truncate text-xs font-medium sm:text-sm">
+                Виконано:{' '}
+                <span className="num">
+                  {dayProgress.completedCount}/{dayProgress.totalActiveCount}
+                </span>
               </span>
             )}
             {dayProgress.completedPaidIncome > 0 && (
-              <span className="shrink-0 text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+              <span className="num shrink-0 text-xs" style={{ color: 'var(--text-muted)' }}>
                 · {formatMoney(dayProgress.completedPaidIncome, settings.currency)}
               </span>
             )}
           </div>
           <div
-            className="h-1.5 w-full overflow-hidden rounded-full"
+            className="h-1.5 w-full overflow-hidden rounded"
             style={{ backgroundColor: 'var(--surface-2)' }}
           >
             <div
-              className="h-full rounded-full transition-all"
+              className="h-full rounded transition-[width] duration-200"
               style={{
                 width: `${isSelectedDayLocked ? 100 : progressPct}%`,
                 backgroundColor: 'var(--accent-strong)',
@@ -335,7 +335,7 @@ export function ScheduleView({
               viewMode === 'week' ? 'min-h-9 px-2.5 py-1' : ''
             }`}
           >
-            <Unlock className="h-3.5 w-3.5" />
+            <Unlock className="h-4 w-4" strokeWidth={1.5} />
             <span>{viewMode === 'week' ? 'Розблокувати' : 'Розблокувати день'}</span>
           </button>
         ) : (
@@ -349,7 +349,7 @@ export function ScheduleView({
               viewMode === 'week' ? 'min-h-9 px-2.5 py-1' : ''
             }`}
           >
-            <CheckCircle2 className="h-3.5 w-3.5" />
+            <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />
             <span>{viewMode === 'week' ? 'Завершити' : 'Завершити день'}</span>
           </button>
         )}
@@ -372,25 +372,25 @@ export function ScheduleView({
                   key={dKey}
                   type="button"
                   onClick={() => setSelectedDate(dKey)}
-                  className="flex min-h-18 flex-col items-center justify-center gap-1 rounded-2xl border py-2 transition-colors"
+                  className="flex h-16 flex-col items-center justify-center gap-1 rounded-[12px] border py-2 transition-[background-color,border-color,color] duration-150"
                   style={{
                     backgroundColor: selected ? 'var(--accent)' : 'var(--surface)',
                     color: selected ? 'var(--accent-text)' : 'var(--text)',
                     borderColor: isToday && !selected ? 'var(--accent-strong)' : 'var(--border)',
                   }}
                 >
-                  <span className="text-[11px] font-medium opacity-75">
+                  <span className="text-[11px] opacity-75">
                     {getShortWeekday(dKey)}
                   </span>
-                  <span className="text-base font-extrabold leading-none">{dayNum}</span>
+                  <span className="num text-sm font-medium leading-none">{dayNum}</span>
                   <div className="flex h-2.5 items-center gap-0.5">
                     {isClosed ? (
-                      <Check className="h-3 w-3" strokeWidth={3} />
+                      <Check className="h-3 w-3" strokeWidth={1.8} />
                     ) : (
                       dayItems.slice(0, 4).map((it) => (
                         <span
                           key={it.id}
-                          className="h-1.5 w-1.5 rounded-full"
+                          className="h-1 w-1 rounded-full"
                           style={{
                             backgroundColor: selected
                               ? 'var(--accent-text)'
@@ -433,8 +433,8 @@ export function ScheduleView({
 
                 return (
                   <div key={entry.id} className="flex items-stretch gap-3">
-                    <div className="flex w-13 shrink-0 flex-col items-end justify-center pt-0.5 text-right">
-                      <span className="text-sm font-extrabold">{entry.startTime}</span>
+                    <div className="num flex w-12 shrink-0 flex-col items-end justify-center text-right">
+                      <span className="text-sm font-medium">{entry.startTime}</span>
                       <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
                         {entry.endTime}
                       </span>
@@ -447,38 +447,40 @@ export function ScheduleView({
                         className="flex min-w-0 flex-1 items-center gap-3 text-left"
                       >
                         <div
-                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xs font-bold ${statusPillClass(entry)}`}
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-xs font-medium ${statusPillClass(entry)}`}
                         >
                           {isClient ? (
                             getInitials(label)
                           ) : (
-                            <Dumbbell className="h-4 w-4" />
+                            <Dumbbell className="h-4 w-4" strokeWidth={1.5} />
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <p
-                              className={`truncate text-sm font-bold ${
+                              className={`truncate text-sm font-medium ${
                                 entry.status === 'cancelled' ? 'line-through opacity-60' : ''
                               }`}
                             >
                               {label}
                             </p>
                             {entry.sessionType !== 'personal' && (
-                              <span
-                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${statusPillClass(entry)}`}
-                              >
+                              <span className={`badge text-[11px] ${statusPillClass(entry)}`}>
                                 {SESSION_TYPE_LABELS[entry.sessionType]}
                               </span>
                             )}
                           </div>
                           <p className="mt-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>
                             {SESSION_STATUS_LABELS[entry.status]}
-                            {isClient
-                              ? ` · ${formatMoney(entry.price, settings.currency)} · ${
-                                  entry.isPaid ? 'Оплачено' : 'Не оплачено'
-                                }`
-                              : ' · Особистий час'}
+                            {isClient ? (
+                              <>
+                                {' · '}
+                                <span className="num">{formatMoney(entry.price, settings.currency)}</span>
+                                {` · ${entry.isPaid ? 'Оплачено' : 'Не оплачено'}`}
+                              </>
+                            ) : (
+                              ' · Особистий час'
+                            )}
                           </p>
                         </div>
                       </button>
@@ -490,14 +492,14 @@ export function ScheduleView({
                           disabled={isSelectedDayLocked}
                           onClick={() => toggleQuickCompleted(entry)}
                           aria-label={isDone ? 'Зняти відмітку Виконано' : 'Позначити Виконано'}
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors disabled:opacity-40"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border transition-[background-color,border-color,color] duration-150 disabled:opacity-40"
                           style={{
                             backgroundColor: isDone ? 'var(--accent)' : 'var(--surface-2)',
                             color: isDone ? 'var(--accent-text)' : 'var(--text-muted)',
                             borderColor: isDone ? 'var(--accent-strong)' : 'var(--border)',
                           }}
                         >
-                          <Check className="h-5 w-5" strokeWidth={2.5} />
+                          <Check className="h-[18px] w-[18px]" strokeWidth={1.6} />
                         </button>
                       )}
                     </div>
@@ -543,13 +545,13 @@ export function ScheduleView({
                     }}
                   >
                     <span
-                      className="text-[9px] font-semibold uppercase leading-none sm:text-[11px]"
+                      className="text-[10px] leading-none sm:text-[11px]"
                       style={{ color: 'var(--text-muted)' }}
                     >
                       {getShortWeekday(dKey)}
                     </span>
                     <span
-                      className="mt-0.5 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-extrabold sm:h-7 sm:w-7 sm:text-sm"
+                      className="num mt-0.5 flex h-5 w-5 items-center justify-center rounded-md text-[11px] font-medium sm:h-6 sm:w-6 sm:text-xs"
                       style={{
                         backgroundColor: isToday ? 'var(--accent)' : 'transparent',
                         color: isToday ? 'var(--accent-text)' : 'var(--text)',
@@ -558,12 +560,11 @@ export function ScheduleView({
                       {parseDateKey(dKey).getDate()}
                     </span>
                     {isClosed && (
-                      <span
-                        className="text-[8px] font-bold leading-none sm:text-[10px]"
+                      <Check
+                        className="mt-0.5 h-2.5 w-2.5"
+                        strokeWidth={2}
                         style={{ color: 'var(--accent-strong)' }}
-                      >
-                        ✓
-                      </span>
+                      />
                     )}
                   </button>
                 );
@@ -582,7 +583,7 @@ export function ScheduleView({
                   style={{ borderColor: 'var(--border)' }}
                 >
                   <div
-                    className="flex items-center justify-center text-[10px] font-semibold tabular-nums sm:text-xs"
+                    className="num flex items-center justify-center text-[10px] sm:text-xs"
                     style={{ color: 'var(--text-muted)' }}
                   >
                     {slot}
@@ -630,14 +631,11 @@ export function ScheduleView({
                                 setActiveEntryId(entry.id);
                               }}
                               title={`${entry.startTime} ${label}`}
-                              className={`block w-full overflow-hidden rounded px-1 py-0.5 text-left text-[9px] leading-tight font-semibold sm:rounded-lg sm:px-2 sm:py-1 sm:text-[11px] ${statusPillClass(entry)}`}
+                              className={`block w-full overflow-hidden rounded-[6px] px-1 py-0.5 text-left text-[10px] leading-tight font-medium sm:px-2 sm:py-1 sm:text-[11px] ${statusPillClass(entry)}`}
                             >
-                              <div className="truncate font-bold">{label}</div>
-                              <div className="hidden items-center justify-between opacity-80 sm:flex">
+                              <div className="truncate">{label}</div>
+                              <div className="num hidden items-center justify-between opacity-75 sm:flex">
                                 <span>{entry.startTime}</span>
-                                {entry.ownerType === 'client' && (
-                                  <span>{entry.isPaid ? '₴✓' : '₴'}</span>
-                                )}
                               </div>
                             </button>
                           );

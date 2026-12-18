@@ -172,34 +172,33 @@ export function ClientDetailView({
             type="button"
             onClick={onBack}
             aria-label="До списку клієнтів"
-            className="flex h-11 w-11 items-center justify-center rounded-xl border"
-            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+            className="btn-secondary h-10 w-10 px-0"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={1.5} />
           </button>
           <div
-            className="flex h-12 w-12 items-center justify-center rounded-full text-base font-bold"
+            className="flex h-11 w-11 items-center justify-center rounded-[10px] text-sm font-medium"
             style={{ backgroundColor: 'var(--planned-bg)', color: 'var(--planned-text)' }}
           >
             {getInitials(client.name)}
           </div>
           <div>
-            <h1 className="text-xl font-extrabold leading-tight">{client.name}</h1>
+            <h1 className="text-xl font-medium leading-tight">{client.name}</h1>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>
               {client.goal && <span>{CLIENT_GOAL_LABELS[client.goal]}</span>}
-              {client.rate > 0 && <span>· {formatMoney(client.rate, currency)}</span>}
-              {client.phone && <span>· {client.phone}</span>}
+              {client.rate > 0 && <span className="num">· {formatMoney(client.rate, currency)}</span>}
+              {client.phone && <span className="num">· {client.phone}</span>}
             </div>
             {(client.telegram || client.instagram) && (
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
                 {client.telegram && (
                   <a
                     href={`https://t.me/${client.telegram.replace(/^@/, '')}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="pill-self rounded-full px-2.5 py-0.5 font-medium"
+                    className="badge pill-self num"
                   >
-                    TG: {client.telegram}
+                    TG {client.telegram}
                   </a>
                 )}
                 {client.instagram && (
@@ -207,9 +206,9 @@ export function ClientDetailView({
                     href={`https://instagram.com/${client.instagram.replace(/^@/, '')}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="pill-self rounded-full px-2.5 py-0.5 font-medium"
+                    className="badge pill-self num"
                   >
-                    IG: {client.instagram}
+                    IG {client.instagram}
                   </a>
                 )}
               </div>
@@ -221,21 +220,21 @@ export function ClientDetailView({
           type="button"
           onClick={() => setEditOpen(true)}
           aria-label="Редагувати клієнта"
-          className="flex h-11 w-11 items-center justify-center rounded-xl border"
-          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+          className="btn-secondary h-10 w-10 px-0"
         >
-          <Edit3 className="h-4 w-4" />
+          <Edit3 className="h-4 w-4" strokeWidth={1.5} />
         </button>
       </div>
 
-      {/* Notes preview */}
+      {/* Notes preview (no emoji) */}
       <button
         type="button"
         onClick={() => setEditOpen(true)}
-        className="w-full text-left text-sm"
-        style={{ color: client.notes ? 'var(--text)' : 'var(--text-muted)' }}
+        className="flex w-full items-start gap-2 text-left text-xs leading-relaxed"
+        style={{ color: client.notes ? 'var(--text-secondary)' : 'var(--text-muted)' }}
       >
-        {client.notes ? `📝 ${client.notes}` : '+ Додати нотатки або травми'}
+        <FileText className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} style={{ color: 'var(--text-muted)' }} />
+        <span>{client.notes || 'Додати нотатки або травми'}</span>
       </button>
 
       {/* Main Action Card (Setform-style) */}
@@ -288,10 +287,7 @@ export function ClientDetailView({
       </button>
 
       {/* Sub-tabs: Тренування · Прогрес · Оплати */}
-      <div
-        className="grid grid-cols-3 gap-1 rounded-2xl border p-1"
-        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-      >
+      <div className="segmented grid grid-cols-3 gap-1">
         {(
           [
             ['workouts', 'Тренування'],
@@ -305,7 +301,7 @@ export function ClientDetailView({
               key={id}
               type="button"
               onClick={() => setSubTab(id)}
-              className="min-h-11 rounded-xl text-sm font-semibold transition-colors"
+              className="segmented-item text-sm"
               style={{
                 backgroundColor: active ? 'var(--accent)' : 'transparent',
                 color: active ? 'var(--accent-text)' : 'var(--text-muted)',
@@ -371,11 +367,11 @@ export function ClientDetailView({
       {/* Tab Content: Прогрес */}
       {subTab === 'progress' && (
         <div className="space-y-3">
-          <div className="inline-flex rounded-xl border p-1" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
+          <div className="segmented inline-flex">
             <button
               type="button"
               onClick={() => setProgressTab('measurements')}
-              className="min-h-10 rounded-lg px-4 text-sm font-semibold"
+              className="segmented-item px-4 text-sm"
               style={{
                 backgroundColor: progressTab === 'measurements' ? 'var(--accent)' : 'transparent',
                 color: progressTab === 'measurements' ? 'var(--accent-text)' : 'var(--text-muted)',
@@ -386,7 +382,7 @@ export function ClientDetailView({
             <button
               type="button"
               onClick={() => setProgressTab('exercises')}
-              className="min-h-10 rounded-lg px-4 text-sm font-semibold"
+              className="segmented-item px-4 text-sm"
               style={{
                 backgroundColor: progressTab === 'exercises' ? 'var(--accent)' : 'transparent',
                 color: progressTab === 'exercises' ? 'var(--accent-text)' : 'var(--text-muted)',
@@ -400,7 +396,7 @@ export function ClientDetailView({
             <div className="space-y-3">
               {weightChartPoints.length >= 2 && (
                 <div className="card p-4">
-                  <p className="mb-2 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                  <p className="mb-2 text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
                     Динаміка ваги
                   </p>
                   <LineSparkline points={weightChartPoints} unit="кг" />
@@ -441,7 +437,7 @@ export function ClientDetailView({
                     return (
                       <div key={m.id} className="card space-y-2 p-4">
                         <div className="flex items-center justify-between">
-                          <span className="text-sm font-bold">{formatNumericDate(m.date)}</span>
+                          <span className="num text-sm font-medium">{formatNumericDate(m.date)}</span>
                           <div className="flex items-center gap-1">
                             <button
                               type="button"
@@ -450,19 +446,19 @@ export function ClientDetailView({
                                 setMeasureOpen(true);
                               }}
                               aria-label="Редагувати замір"
-                              className="flex h-9 w-9 items-center justify-center rounded-xl"
+                              className="flex h-9 w-9 items-center justify-center rounded-lg"
                               style={{ color: 'var(--text-muted)' }}
                             >
-                              <Edit3 className="h-4 w-4" />
+                              <Edit3 className="h-4 w-4" strokeWidth={1.5} />
                             </button>
                             <button
                               type="button"
                               onClick={() => db.measurements.delete(m.id)}
                               aria-label="Видалити замір"
-                              className="flex h-9 w-9 items-center justify-center rounded-xl"
+                              className="flex h-9 w-9 items-center justify-center rounded-lg"
                               style={{ color: 'var(--text-muted)' }}
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                             </button>
                           </div>
                         </div>
@@ -473,15 +469,15 @@ export function ClientDetailView({
                             const diff = d?.vsPrev[key];
                             return (
                               <div key={key} className="card-subtle px-3 py-2">
-                                <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
                                   {label}
                                 </p>
-                                <p className="text-sm font-bold">
+                                <p className="num mt-0.5 text-sm font-medium">
                                   {val} {unit}
                                 </p>
                                 {typeof diff === 'number' && diff !== 0 && (
                                   <p
-                                    className="text-[11px] font-semibold"
+                                    className="num text-[11px]"
                                     style={{ color: 'var(--accent-strong)' }}
                                   >
                                     {diff > 0 ? `+${diff}` : diff} {unit}

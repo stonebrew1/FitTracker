@@ -67,25 +67,28 @@ export function DayCloseModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={summaryResult ? 'День закрито!' : `Завершити день · ${formatNumericDate(date)}`}
+      title={summaryResult ? 'День закрито' : `Завершити день · ${formatNumericDate(date)}`}
     >
       {summaryResult ? (
         <div className="space-y-4 text-center">
           <div
-            className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl"
+            className="mx-auto flex h-12 w-12 items-center justify-center rounded-[12px]"
             style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-text)' }}
           >
-            <CheckCircle2 className="h-8 w-8" />
+            <CheckCircle2 className="h-6 w-6" strokeWidth={1.5} />
           </div>
           <div>
-            <p className="text-lg font-extrabold">День успішно зафіксовано</p>
+            <p className="text-base font-medium">День зафіксовано</p>
             <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
-              Проведено сесій: <strong style={{ color: 'var(--text)' }}>{summaryResult.totalSessions}</strong>
+              Проведено сесій:{' '}
+              <span className="num font-medium" style={{ color: 'var(--text)' }}>
+                {summaryResult.totalSessions}
+              </span>
               {' · '}
-              Оплачений дохід:{' '}
-              <strong style={{ color: 'var(--text)' }}>
+              Дохід:{' '}
+              <span className="num font-medium" style={{ color: 'var(--text)' }}>
                 {formatMoney(summaryResult.totalIncome, currency)}
-              </strong>
+              </span>
             </p>
           </div>
           <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
