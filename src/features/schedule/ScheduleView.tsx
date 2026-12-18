@@ -495,17 +495,21 @@ export function ScheduleView({
         </div>
       )}
 
-      {/* WEEKLY 7-COLUMN GRID VIEW */}
+      {/* WEEKLY 7-COLUMN GRID VIEW (fits 100% width with zero horizontal scroll) */}
       {viewMode === 'week' && (
-        <div className="card overflow-x-auto">
-          <div className="min-w-[720px]">
+        <div className="card overflow-hidden">
+          <div className="w-full">
             {/* Day Column Headers */}
             <div
-              className="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b"
+              className="grid grid-cols-[36px_repeat(7,minmax(0,1fr))] border-b sm:grid-cols-[54px_repeat(7,minmax(0,1fr))]"
               style={{ borderColor: 'var(--border)' }}
             >
-              <div className="p-2 text-center text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
-                Час
+              <div
+                className="flex items-center justify-center p-1 text-[10px] font-semibold sm:p-2 sm:text-xs"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                <span className="sm:hidden">Год</span>
+                <span className="hidden sm:inline">Час</span>
               </div>
               {weekDates.map((dKey) => {
                 const isSelected = dKey === selectedDate;
@@ -518,17 +522,20 @@ export function ScheduleView({
                     onClick={() => {
                       setSelectedDate(dKey);
                     }}
-                    className="flex flex-col items-center justify-center border-l py-2.5 text-center transition-colors"
+                    className="flex flex-col items-center justify-center border-l py-1.5 text-center transition-colors sm:py-2.5"
                     style={{
                       borderColor: 'var(--border)',
                       backgroundColor: isSelected ? 'var(--surface-2)' : 'transparent',
                     }}
                   >
-                    <span className="text-[11px] font-semibold uppercase" style={{ color: 'var(--text-muted)' }}>
+                    <span
+                      className="text-[10px] font-semibold uppercase sm:text-[11px]"
+                      style={{ color: 'var(--text-muted)' }}
+                    >
                       {getShortWeekday(dKey)}
                     </span>
                     <span
-                      className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-full text-sm font-extrabold"
+                      className="mt-0.5 flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold sm:h-7 sm:w-7 sm:text-sm"
                       style={{
                         backgroundColor: isToday ? 'var(--accent)' : 'transparent',
                         color: isToday ? 'var(--accent-text)' : 'var(--text)',
@@ -537,8 +544,11 @@ export function ScheduleView({
                       {parseDateKey(dKey).getDate()}
                     </span>
                     {isClosed && (
-                      <span className="mt-0.5 text-[10px] font-bold" style={{ color: 'var(--accent-strong)' }}>
-                        ✓ закрито
+                      <span
+                        className="mt-0.5 text-[9px] font-bold sm:text-[10px]"
+                        style={{ color: 'var(--accent-strong)' }}
+                      >
+                        ✓
                       </span>
                     )}
                   </button>
@@ -554,11 +564,11 @@ export function ScheduleView({
               return (
                 <div
                   key={slot}
-                  className="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b last:border-b-0"
+                  className="grid grid-cols-[36px_repeat(7,minmax(0,1fr))] border-b last:border-b-0 sm:grid-cols-[54px_repeat(7,minmax(0,1fr))]"
                   style={{ borderColor: 'var(--border)' }}
                 >
                   <div
-                    className="flex items-start justify-center pt-2 text-xs font-semibold"
+                    className="flex items-start justify-center pt-1.5 text-[10px] font-semibold tabular-nums sm:pt-2 sm:text-xs"
                     style={{ color: 'var(--text-muted)' }}
                   >
                     {slot}
@@ -583,7 +593,7 @@ export function ScheduleView({
                             openNewBooking(dKey, slot);
                           }
                         }}
-                        className="min-h-14 space-y-1 border-l p-1 transition-colors"
+                        className="min-h-11 space-y-0.5 border-l p-0.5 transition-colors sm:min-h-14 sm:space-y-1 sm:p-1"
                         style={{
                           borderColor: 'var(--border)',
                           cursor: !isClosed && slotEntries.length === 0 ? 'pointer' : 'default',
@@ -593,7 +603,7 @@ export function ScheduleView({
                           const label =
                             entry.ownerType === 'client'
                               ? getClientsDisplayName(entry.clientIds, clientsById)
-                              : entry.title || 'Особисте';
+                              : entry.title || 'Моє';
                           return (
                             <button
                               key={entry.id}
@@ -605,10 +615,11 @@ export function ScheduleView({
                                 setSelectedDate(dKey);
                                 setActiveEntryId(entry.id);
                               }}
-                              className={`block w-full rounded-lg px-2 py-1.5 text-left text-[11px] leading-tight font-semibold ${statusPillClass(entry)}`}
+                              title={`${entry.startTime} ${label}`}
+                              className={`block w-full overflow-hidden rounded-md px-1 py-1 text-left text-[9px] leading-tight font-semibold sm:rounded-lg sm:px-2 sm:py-1.5 sm:text-[11px] ${statusPillClass(entry)}`}
                             >
                               <div className="truncate font-bold">{label}</div>
-                              <div className="mt-0.5 flex items-center justify-between opacity-80">
+                              <div className="mt-0.5 hidden items-center justify-between opacity-80 sm:flex">
                                 <span>{entry.startTime}</span>
                                 {entry.ownerType === 'client' && (
                                   <span>{entry.isPaid ? '₴✓' : '₴'}</span>
