@@ -6,13 +6,9 @@ import {
   Dumbbell,
   Play,
   Plus,
-  Trophy,
 } from 'lucide-react';
 import { db, newId } from '../../db/database';
-import {
-  computePersonalRecords,
-  countWorkoutsInMonth,
-} from '../../domain/calculations';
+import { countWorkoutsInMonth } from '../../domain/calculations';
 import {
   addMinutesToTime,
   formatNumericDate,
@@ -31,7 +27,7 @@ export function MyWorkoutsView({
   onOpenWorkoutLog,
   onOpenSessionWorkout,
 }: MyWorkoutsViewProps) {
-  const [subTab, setSubTab] = useState<'logs' | 'records' | 'planned'>('logs');
+  const [subTab, setSubTab] = useState<'logs' | 'planned'>('logs');
   const [planOpen, setPlanOpen] = useState(false);
 
   const [planDate, setPlanDate] = useState(toDateKey());
@@ -65,11 +61,6 @@ export function MyWorkoutsView({
   const thisMonthCount = useMemo(
     () => countWorkoutsInMonth(selfLogs, now.getFullYear(), now.getMonth()),
     [selfLogs, now]
-  );
-
-  const personalRecords = useMemo(
-    () => computePersonalRecords(selfLogs),
-    [selfLogs]
   );
 
   const upcomingSelfSlots = useMemo(
@@ -140,24 +131,18 @@ export function MyWorkoutsView({
       </div>
 
       {/* Personal Stats Summary */}
-      <div className="card grid grid-cols-3 gap-2 p-3.5">
-        <div className="card-subtle p-2.5 text-center">
-          <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+      <div className="card grid grid-cols-2 gap-2.5 p-3.5">
+        <div className="card-subtle p-3 text-center">
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
             Цього місяця
           </p>
-          <p className="mt-0.5 text-xl font-extrabold">{thisMonthCount}</p>
+          <p className="mt-0.5 text-2xl font-extrabold">{thisMonthCount}</p>
         </div>
-        <div className="card-subtle p-2.5 text-center">
-          <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            Усього сесій
+        <div className="card-subtle p-3 text-center">
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            Усього тренувань
           </p>
-          <p className="mt-0.5 text-xl font-extrabold">{selfLogs.length}</p>
-        </div>
-        <div className="card-subtle p-2.5 text-center">
-          <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            Рекордів (PR)
-          </p>
-          <p className="mt-0.5 text-xl font-extrabold">{personalRecords.length}</p>
+          <p className="mt-0.5 text-2xl font-extrabold">{selfLogs.length}</p>
         </div>
       </div>
 
@@ -171,19 +156,18 @@ export function MyWorkoutsView({
         className="btn-secondary w-full text-sm"
       >
         <CalendarPlus className="h-4 w-4" />
-        Запланувати особистий слот у розкладі
+        Запланувати особисте тренування
       </button>
 
-      {/* Sub-tabs */}
+      {/* Sub-tabs: Щоденник · Заплановані тренування */}
       <div
-        className="grid grid-cols-3 gap-1 rounded-2xl border p-1"
+        className="grid grid-cols-2 gap-1 rounded-2xl border p-1"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
       >
         {(
           [
             ['logs', 'Щоденник'],
-            ['records', 'Рекорди'],
-            ['planned', `Слоти (${upcomingSelfSlots.length})`],
+            ['planned', `Заплановані тренування (${upcomingSelfSlots.length})`],
           ] as const
         ).map(([id, label]) => {
           const active = subTab === id;
@@ -192,7 +176,7 @@ export function MyWorkoutsView({
               key={id}
               type="button"
               onClick={() => setSubTab(id)}
-              className="min-h-10 rounded-xl text-xs font-semibold sm:text-sm"
+              className="min-h-10 rounded-xl px-2 text-xs font-semibold sm:text-sm"
               style={{
                 backgroundColor: active ? 'var(--accent)' : 'transparent',
                 color: active ? 'var(--accent-text)' : 'var(--text-muted)',
@@ -251,47 +235,13 @@ export function MyWorkoutsView({
         </div>
       )}
 
-      {/* Tab: Personal Records */}
-      {subTab === 'records' && (
-        <div className="space-y-2.5">
-          {personalRecords.length === 0 ? (
-            <EmptyState
-              title="Ще немає рекордів"
-              description="Додай вправи з робочими вагами у своє тренування, і рекорди (PR) з'являться автоматично."
-            />
-          ) : (
-            personalRecords.map((pr) => (
-              <div
-                key={pr.exerciseName}
-                className="card flex items-center justify-between gap-3 p-4"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="pill-completed flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-                    <Trophy className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold">{pr.exerciseName}</p>
-                    <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                      {formatNumericDate(pr.date)}
-                    </p>
-                  </div>
-                </div>
-                <span className="pill-completed shrink-0 rounded-full px-3 py-1 text-xs font-extrabold">
-                  {pr.maxWeight} кг × {pr.reps}
-                </span>
-              </div>
-            ))
-          )}
-        </div>
-      )}
-
-      {/* Tab: Planned Self Slots */}
+      {/* Tab: Planned Self Sessions */}
       {subTab === 'planned' && (
         <div className="space-y-2.5">
           {upcomingSelfSlots.length === 0 ? (
             <EmptyState
-              title="Немає запланованих слотів"
-              description="Забронюй власний час у календарі — він відобразиться нейтральним кольором і закриє слот від клієнтів."
+              title="Немає запланованих тренувань"
+              description="Заплануй власний час у календарі — він відобразиться нейтральним кольором і закриє слот від клієнтів."
             />
           ) : (
             upcomingSelfSlots.map((slot) => (

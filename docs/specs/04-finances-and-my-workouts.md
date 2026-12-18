@@ -19,8 +19,8 @@
   - Quick `+ Нове тренування` (start immediately or plan a personal slot in the schedule with focus label like `Ноги`, `Спина`, `Fullbody`).
   - Reuses the exact Workout Logger component (exercises, sets, weights, reps, comments, previous weight hint for `self`, `+1 підхід`, autosave).
   - **Personal Analytics (`FR-MT-04`):**
-    - Monthly workout frequency counter (`Тренувань цього місяця: N`).
-    - Personal Records (PRs) table automatically computed from max working weight per exercise across all `self` logs.
+    - Monthly workout frequency counter (`Цього місяця: N`) and total logged sessions.
+  - Sub-tabs: `Щоденник` and `Заплановані тренування`.
 
 ## 3. Acceptance Criteria
 - Adding/editing/deleting `self` workouts changes financial totals by exactly `0`.
