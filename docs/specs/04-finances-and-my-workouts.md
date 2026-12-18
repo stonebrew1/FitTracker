@@ -1,18 +1,16 @@
 # Spec 04: Finances & Isolated "My Workouts"
 
 ## 1. Finances & Statistics (`FR-FN-01..04`)
-- Period tabs: `День` · `Тиждень` · `Місяць` + `<` / `>` date/month navigation.
+- Period tabs: `День` · `Тиждень` · `Місяць` · `Період` (Monobank-style custom date range `Від — До` with quick presets: 7 days, this month, last month, 3 months) + `<` / `>` navigation.
 - Strictly excludes `ownerType === 'self'` sessions and `cancelled` / `rescheduled` sessions from revenue.
 - **KPI Cards (`FR-FN-02`):**
-  - `Фактичний дохід`: sum of `price` where `status === 'completed' && isPaid === true`
-  - `Потенційний дохід`: sum of `price` where `status === 'completed' || status === 'planned'`
-  - `До сплати (борг)`: sum of `price` where `status === 'completed' && isPaid === false`
-  - `Тренувань` (completed count) & `Середній чек` (`actualIncome / paidCompletedCount`)
+  - `Отримано (фактичний дохід)`: sum of `price` where `status === 'completed' && isPaid === true`
+  - `Заплановано (потенційно)`: sum of `price` where `status === 'completed' || status === 'planned'`
+  - `Проведено тренувань` (completed count)
 - **Bar Chart (`FR-FN-04`):**
-  - Clean visual bar chart: in `Тиждень` — revenue per day (Пн–Нд); in `Місяць` — revenue per week (Т1–Т5) or last 6 months toggle (inspired by Setform's `За пів року` chart).
-- **Debtors & Client Revenue List (`FR-FN-03`):**
-  - Filter pill: `Боржники` (clients with completed unpaid sessions) with 1-tap `Позначити оплаченим` directly on each unpaid session.
-  - `Хто скільки приніс`: ranked horizontal bars of paid revenue per client in the selected period (for Split/Trio, attributed cleanly as the group label or split breakdown without double-counting total revenue).
+  - Clean visual bar chart: in `Тиждень` / `День` — revenue per day (`пн..нд`); in `Місяць` — last 6 months; in `Період` — daily (for ranges <= 14 days) or monthly breakdown across the selected range.
+- **Client Revenue Breakdown:**
+  - `Дохід по клієнтах`: ranked horizontal bars of revenue per client / Split-Trio group in the selected period without double-counting total revenue.
 
 ## 2. Isolated "My Workouts" (`FR-MT-01..04`)
 - Dedicated 4th navigation tab `Мої` (`ownerType === 'self'`, `clientId === null`).

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   computeClientRevenueBreakdown,
+  computeCustomRangeRevenue,
   computeFinanceSummary,
   computePersonalRecords,
   computeSixMonthRevenue,
@@ -119,6 +120,16 @@ describe('Spec 04: finances KPIs, revenue charts & isolated personal workouts', 
     const daily = computeWeekDailyRevenue(entries, '2026-12-18'); // Friday = index 4
     expect(daily).toHaveLength(7);
     expect(daily[4].amount).toBe(1400);
+
+    const customShort = computeCustomRangeRevenue(entries, '2026-12-16', '2026-12-19');
+    expect(customShort).toHaveLength(4);
+    expect(customShort[2].label).toBe('18');
+    expect(customShort[2].amount).toBe(1400);
+
+    const customMultiMonth = computeCustomRangeRevenue(entries, '2026-10-01', '2026-12-18');
+    expect(customMultiMonth).toHaveLength(3);
+    expect(customMultiMonth[2].label).toBe('гру');
+    expect(customMultiMonth[2].amount).toBe(1400);
 
     const breakdown = computeClientRevenueBreakdown(entries, clientsById);
     expect(breakdown).toHaveLength(2);

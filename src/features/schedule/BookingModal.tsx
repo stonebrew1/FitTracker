@@ -94,7 +94,7 @@ export function BookingModal({
       setEndTime(addMinutesToTime(start, 60));
       setPrice(initialClient && initialClient.rate > 0 ? String(initialClient.rate) : '');
       setPriceTouched(false);
-      setIsPaid(false);
+      setIsPaid(true);
       setTitle('');
     }
   }, [open, editingEntry, initialDate, initialStartTime, initialClient]);

@@ -6,7 +6,7 @@ import type {
   WorkoutDraft,
   WorkoutLog,
 } from '../types';
-import { buildTimeSlots, getMonthPrefix, getShortMonthUk, getWeekDates, parseDateKey, timeToMinutes } from './dates';
+import { addDays, buildTimeSlots, getMonthPrefix, getShortMonthUk, getWeekDates, parseDateKey, timeToMinutes } from './dates';
 import { newId } from '../db/database';
 
 export type MeasurementField = 'weight' | 'chest' | 'belly' | 'waist' | 'hips' | 'thigh';
@@ -220,6 +220,67 @@ export function computeWeekDailyRevenue(
       isCurrent: dateKey === anchorDateKey,
     };
   });
+}
+
+/**
+ * Builds chart buckets for a custom [startDate, endDate] range:
+ * daily buckets if range <= 14 days, otherwise monthly buckets across the range.
+ */
+export function computeCustomRangeRevenue(
+  entries: ScheduleEntry[],
+  startDate: string,
+  endDate: string
+): RevenueBucket[] {
+  if (!startDate || !endDate || startDate > endDate) return [];
+  const startObj = parseDateKey(startDate);
+  const endObj = parseDateKey(endDate);
+  const diffDays = Math.round((endObj.getTime() - startObj.getTime()) / 86_400_000) + 1;
+
+  const paidCompleted = entries.filter(
+    (e) =>
+      e.ownerType === 'client' &&
+      e.status === 'completed' &&
+      e.isPaid &&
+      e.date >= startDate &&
+      e.date <= endDate
+  );
+
+  if (diffDays <= 14) {
+    const buckets: RevenueBucket[] = [];
+    for (let i = 0; i < diffDays; i++) {
+      const dKey = addDays(startDate, i);
+      const dayNum = dKey.slice(8, 10);
+      const amount = paidCompleted
+        .filter((e) => e.date === dKey)
+        .reduce((sum, e) => sum + (Number(e.price) || 0), 0);
+      buckets.push({
+        label: dayNum,
+        amount,
+        isCurrent: i === diffDays - 1,
+      });
+    }
+    return buckets;
+  }
+
+  // Monthly buckets from start month to end month (capped at 12 months)
+  const buckets: RevenueBucket[] = [];
+  let cursor = new Date(startObj.getFullYear(), startObj.getMonth(), 1);
+  const endMonthStart = new Date(endObj.getFullYear(), endObj.getMonth(), 1);
+  while (cursor <= endMonthStart && buckets.length < 12) {
+    const prefix = getMonthPrefix(cursor.getFullYear(), cursor.getMonth());
+    const amount = paidCompleted
+      .filter((e) => e.date.startsWith(prefix))
+      .reduce((sum, e) => sum + (Number(e.price) || 0), 0);
+    buckets.push({
+      label: getShortMonthUk(cursor.getMonth()),
+      amount,
+      isCurrent:
+        cursor.getFullYear() === endMonthStart.getFullYear() &&
+        cursor.getMonth() === endMonthStart.getMonth(),
+    });
+    cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+  }
+  return buckets;
 }
 
 export interface ClientRevenueRow {
