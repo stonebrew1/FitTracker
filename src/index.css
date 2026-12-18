@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="pastel"] {
+  --bg: #FDECEF;
+  --bg-subtle: #FAF5F7;
+  --surface: #FFFFFF;
+  --surface-2: #FFF7F9;
+  --border: #F8D7E3;
+  --text: #2D3748;
+  --text-muted: #5A6577;
+  --accent: #D9F0E1;
+  --accent-hover: #C4E8D1;
+  --accent-strong: #236B46;
+  --accent-text: #15442C;
+  --planned-bg: #F8D7E3;
+  --planned-text: #7A2444;
+  --self-bg: #ECEFF4;
+  --self-text: #3F4B5E;
+  --danger-bg: #FEE2E2;
+  --danger-text: #991B1B;
+  --shadow: 0 4px 12px rgba(45, 55, 72, 0.05);
+}
+
+[data-theme="bw"] {
+  --bg: #0D0D0D;
+  --bg-subtle: #141414;
+  --surface: #1E1E1E;
+  --surface-2: #262626;
+  --border: #2E2E2E;
+  --text: #FFFFFF;
+  --text-muted: #C4C4C4;
+  --accent: #FFFFFF;
+  --accent-hover: #E5E5E5;
+  --accent-strong: #FFFFFF;
+  --accent-text: #0D0D0D;
+  --planned-bg: #2D2D2D;
+  --planned-text: #F2F2F2;
+  --self-bg: #181818;
+  --self-text: #BDBDBD;
+  --danger-bg: #2E2E2E;
+  --danger-text: #FFFFFF;
+  --shadow: none;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+  line-height: 1.3;
+  -webkit-font-smoothing: antialiased;
+}
+
+.card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+
+.card-subtle {
+  background-color: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.btn-primary {
+  background-color: var(--accent);
+  color: var(--accent-text);
+  border: 1px solid transparent;
+  border-radius: 14px;
+  min-height: 44px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  background-color: var(--accent-hover);
+}
+
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background-color: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  min-height: 44px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  cursor: pointer;
+}
+
+.btn-secondary:hover {
+  background-color: var(--surface-2);
+}
+
+.input-field {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.625rem 0.875rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background-color: var(--surface-2);
+  color: var(--text);
+  font-size: 0.9375rem;
+  outline: none;
+}
+
+.input-field:focus {
+  border-color: var(--accent-strong);
+}
+
+.pill-planned {
+  background-color: var(--planned-bg);
+  color: var(--planned-text);
+}
+
+.pill-completed {
+  background-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.pill-self {
+  background-color: var(--self-bg);
+  color: var(--self-text);
+  border: 1px solid var(--border);
+}
+
+.pill-cancelled {
+  background-color: var(--surface-2);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  text-decoration: line-through;
+}
+
+.safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}

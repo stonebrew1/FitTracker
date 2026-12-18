@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="120" fill="#FDECEF"/>
+  <rect x="24" y="24" width="464" height="464" rx="100" fill="#FFFFFF" stroke="#F8D7E3" stroke-width="14"/>
+  <!-- Cute minimalist cat ears + dumbbell silhouette -->
+  <path d="M156 218 L178 134 L228 188 Q256 178 284 188 L334 134 L356 218 Q372 252 364 294 Q352 356 256 364 Q160 356 148 294 Q140 252 156 218 Z" fill="#D9F0E1" stroke="#2D3748" stroke-width="14" stroke-linejoin="round"/>
+  <circle cx="216" cy="264" r="14" fill="#2D3748"/>
+  <circle cx="296" cy="264" r="14" fill="#2D3748"/>
+  <path d="M244 292 L256 304 L268 292" fill="none" stroke="#2D3748" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="136" y="384" width="240" height="20" rx="10" fill="#2D3748"/>
+  <rect x="122" y="366" width="26" height="56" rx="10" fill="#F8D7E3" stroke="#2D3748" stroke-width="10"/>
+  <rect x="364" y="366" width="26" height="56" rx="10" fill="#F8D7E3" stroke="#2D3748" stroke-width="10"/>
+</svg>
