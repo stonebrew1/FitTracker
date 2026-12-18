@@ -13,7 +13,7 @@ import {
   Unlock,
 } from 'lucide-react';
 import { db } from '../../db/database';
-import { formatMoney, getAvailableBookingHours, getClientsDisplayName, getDayProgress } from '../../domain/calculations';
+import { findOverlappingSession, formatMoney, getClientsDisplayName, getDayProgress } from '../../domain/calculations';
 import {
   addDays,
   addMinutesToTime,
@@ -169,15 +169,15 @@ export function ScheduleView({
       dragged.ownerType === 'client'
         ? 60
         : Math.max(30, timeToMinutes(dragged.endTime) - timeToMinutes(dragged.startTime));
+    const nextEnd = addMinutesToTime(targetStartTime, duration);
     if (dragged.ownerType === 'client') {
       const targetDayEntries = entriesByDate[targetDate] ?? [];
-      const freeHours = getAvailableBookingHours(targetDayEntries, dragged.id);
-      if (!freeHours.includes(targetStartTime)) return;
+      if (findOverlappingSession(targetDayEntries, targetStartTime, nextEnd, dragged.id)) return;
     }
     await db.scheduleEntries.update(dragged.id, {
       date: targetDate,
       startTime: targetStartTime,
-      endTime: addMinutesToTime(targetStartTime, duration),
+      endTime: nextEnd,
     });
   };
 

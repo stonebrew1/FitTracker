@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { db } from '../src/db/database';
 import {
+  findOverlappingSession,
   getAvailableBookingHours,
   getClientsDisplayName,
   getDayProgress,
@@ -189,5 +190,13 @@ describe('Spec 02: schedule progress, split/trio display & day completion', () =
     expect(free).toContain('14:00');
     // Editing b1 keeps its own 09:00 slot selectable
     expect(getAvailableBookingHours(entries, 'b1')).toContain('09:00');
+
+    // Arbitrary minute overlap checks (e.g. 08:30 overlaps 09:00-10:00, 08:00 does not)
+    expect(findOverlappingSession(entries, '08:30', '09:30')?.id).toBe('b1');
+    expect(findOverlappingSession(entries, '08:00', '09:00')).toBeNull();
+    expect(findOverlappingSession(entries, '10:00', '11:00')).toBeNull();
+    expect(findOverlappingSession(entries, '10:15', '11:15')?.id).toBe('b2');
+    // Cancelled 14:00 does not overlap 14:15-15:15
+    expect(findOverlappingSession(entries, '14:15', '15:15')).toBeNull();
   });
 });

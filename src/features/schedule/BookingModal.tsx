@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, newId } from '../../db/database';
-import { getAvailableBookingHours } from '../../domain/calculations';
+import { findOverlappingSession } from '../../domain/calculations';
 import { addMinutesToTime, timeToMinutes, toDateKey } from '../../domain/dates';
 import {
   SESSION_REQUIRED_CLIENTS,
@@ -60,15 +60,18 @@ export function BookingModal({
     []
   );
 
-  const availableHours = useMemo(
-    () => getAvailableBookingHours(entriesForDate, editingEntry?.id),
-    [entriesForDate, editingEntry?.id]
-  );
-
   const clientsById = useMemo(
     () => Object.fromEntries(clients.map((c) => [c.id, c])),
     [clients]
   );
+
+  const isSelf = sessionType === 'self';
+  const computedClientEnd = startTime ? addMinutesToTime(startTime, 60) : '';
+
+  const overlappingEntry = useMemo(() => {
+    if (isSelf || !startTime) return null;
+    return findOverlappingSession(entriesForDate, startTime, computedClientEnd, editingEntry?.id);
+  }, [isSelf, entriesForDate, startTime, computedClientEnd, editingEntry?.id]);
 
   useEffect(() => {
     if (!open) return;
@@ -99,23 +102,11 @@ export function BookingModal({
     }
   }, [open, editingEntry, initialDate, initialStartTime, initialClient]);
 
-  const isSelf = sessionType === 'self';
-
-  // For client sessions (fixed 60 min, 07:00..19:00), keep startTime synced to a free slot
+  // Keep client session endTime locked to startTime + 60 min
   useEffect(() => {
-    if (!open || isSelf) return;
-    if (availableHours.length === 0) {
-      setStartTime('');
-      return;
-    }
-    if (!availableHours.includes(startTime)) {
-      const next = availableHours[0];
-      setStartTime(next);
-      setEndTime(addMinutesToTime(next, 60));
-    } else {
-      setEndTime(addMinutesToTime(startTime, 60));
-    }
-  }, [open, isSelf, availableHours, startTime]);
+    if (!open || isSelf || !startTime) return;
+    setEndTime(addMinutesToTime(startTime, 60));
+  }, [open, isSelf, startTime]);
 
   const handleSelectType = (nextType: SessionType) => {
     setSessionType(nextType);
@@ -168,12 +159,14 @@ export function BookingModal({
     const computedEnd = isSelf ? endTime : addMinutesToTime(startTime, 60);
 
     if (!startTime) {
-      setError('На цю дату немає вільних годин (07:00–19:00). Обери іншу дату.');
+      setError('Вкажи час початку тренування.');
       return;
     }
 
-    if (!isSelf && !availableHours.includes(startTime)) {
-      setError('Обрана година вже зайнята. Обери інший вільний час.');
+    if (!isSelf && overlappingEntry) {
+      setError(
+        `Час перетинається з записом ${overlappingEntry.startTime}–${overlappingEntry.endTime}. Обери інший час.`
+      );
       return;
     }
 
@@ -233,7 +226,7 @@ export function BookingModal({
         <button
           type="submit"
           form="booking-form"
-          disabled={!isSelf && availableHours.length === 0}
+          disabled={!isSelf && (Boolean(overlappingEntry) || !startTime)}
           className="btn-primary w-full"
         >
           {editingEntry ? 'Зберегти зміни' : 'Записати'}
@@ -336,50 +329,55 @@ export function BookingModal({
 
         {/* Date & Time */}
         {!isSelf ? (
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
-                Дата
-              </label>
-              <input
-                type="date"
-                className="input-field"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-              />
-            </div>
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label
+                  className="mb-1 block text-xs font-medium"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  Дата
+                </label>
+                <input
+                  type="date"
+                  className="input-field num"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  required
+                />
+              </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
-                Час (60 хв)
-              </label>
-              {availableHours.length > 0 ? (
-                <select
-                  className="input-field"
+              <div>
+                <label
+                  className="mb-1 block text-xs font-medium"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  Початок (60 хв)
+                </label>
+                <input
+                  type="time"
+                  className="input-field num"
                   value={startTime}
                   onChange={(e) => {
                     const next = e.target.value;
                     setStartTime(next);
-                    setEndTime(addMinutesToTime(next, 60));
+                    if (next) setEndTime(addMinutesToTime(next, 60));
                   }}
                   required
-                >
-                  {availableHours.map((slot) => (
-                    <option key={slot} value={slot}>
-                      {slot} – {addMinutesToTime(slot, 60)}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <div
-                  className="input-field flex items-center text-xs font-semibold"
-                  style={{ color: 'var(--danger-text)' }}
-                >
-                  Усі слоти зайняті
-                </div>
-              )}
+                />
+              </div>
             </div>
+
+            {startTime && (
+              <p
+                className="num text-xs"
+                style={{ color: overlappingEntry ? 'var(--danger-text)' : 'var(--text-muted)' }}
+              >
+                {overlappingEntry
+                  ? `Перетин із записом ${overlappingEntry.startTime}–${overlappingEntry.endTime}`
+                  : `Тривалість: ${startTime}–${computedClientEnd} (60 хв)`}
+              </p>
+            )}
           </div>
         ) : (
           <>

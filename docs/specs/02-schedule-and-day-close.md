@@ -11,7 +11,7 @@
 ## 2. Session Booking: Personal, Split, Trio (`FR-SC-02`)
 - Booking Modal fields:
   - `Тип сесії`: **Персональне (1)** · **Спліт (2)** · **Тріо (3)** · **Особисте (моє)**
-  - For Personal/Split/Trio: dynamic client selectors matching required count (1, 2, or 3 active/paused clients; prevents selecting the same client twice), fixed **60-minute** duration, and a dropdown of **only available hourly slots from `07:00` to `19:00`** (excluding slots occupied by non-cancelled/non-rescheduled entries on that date).
+  - For Personal/Split/Trio: dynamic client selectors matching required count (1, 2, or 3 active/paused clients; prevents selecting the same client twice), arbitrary **start time** picker (`08:15`, `08:30`, etc.) with fixed **60-minute** duration (`endTime = startTime + 60m`), and overlap validation preventing double-booking against non-cancelled/non-rescheduled entries on that date.
   - For `Особисте`: flexible start/end time & duration, optional focus title (e.g., `Спина + плечі`), price locked to `0`, rendered in neutral style in schedule and excluded from finances.
   - `Ціна за сесію (грн)`: auto-filled with sum of selected clients' `rate`s, freely editable (shared single price for Split/Trio).
   - `Оплачено` toggle (default `false`).

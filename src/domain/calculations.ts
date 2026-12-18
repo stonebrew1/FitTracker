@@ -512,6 +512,32 @@ export function isSameDayOrBefore(a: string, b: string): boolean {
 export const CLIENT_BOOKING_HOURS = buildTimeSlots('07:00', '19:00', 60);
 
 /**
+ * Checks whether [startTime, endTime) overlaps any non-cancelled/non-rescheduled entry
+ * on the same day (excluding excludeEntryId when editing).
+ */
+export function findOverlappingSession(
+  entriesForDate: ScheduleEntry[],
+  startTime: string,
+  endTime: string,
+  excludeEntryId?: string
+): ScheduleEntry | null {
+  const targetStart = timeToMinutes(startTime);
+  const targetEnd = timeToMinutes(endTime);
+  if (targetEnd <= targetStart) return null;
+
+  for (const e of entriesForDate) {
+    if (e.id === excludeEntryId) continue;
+    if (e.status === 'cancelled' || e.status === 'rescheduled') continue;
+    const eStart = timeToMinutes(e.startTime);
+    const eEnd = timeToMinutes(e.endTime);
+    if (targetStart < eEnd && eStart < targetEnd) {
+      return e;
+    }
+  }
+  return null;
+}
+
+/**
  * Returns unoccupied 60-minute hourly start slots in 07:00..19:00 for a given day.
  * Cancelled/rescheduled entries and excludeEntryId (when editing) do not block a slot.
  */
@@ -519,20 +545,8 @@ export function getAvailableBookingHours(
   entriesForDate: ScheduleEntry[],
   excludeEntryId?: string
 ): string[] {
-  const blocking = entriesForDate.filter(
-    (e) =>
-      e.id !== excludeEntryId &&
-      e.status !== 'cancelled' &&
-      e.status !== 'rescheduled'
-  );
-
   return CLIENT_BOOKING_HOURS.filter((slot) => {
-    const slotStart = timeToMinutes(slot);
-    const slotEnd = slotStart + 60;
-    return !blocking.some((e) => {
-      const eStart = timeToMinutes(e.startTime);
-      const eEnd = timeToMinutes(e.endTime);
-      return slotStart < eEnd && eStart < slotEnd;
-    });
+    const end = `${String(Math.floor((timeToMinutes(slot) + 60) / 60)).padStart(2, '0')}:00`;
+    return !findOverlappingSession(entriesForDate, slot, end, excludeEntryId);
   });
 }
