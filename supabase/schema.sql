@@ -8,9 +8,13 @@ create table if not exists public.trainer_snapshots (
 
 alter table public.trainer_snapshots enable row level security;
 
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.trainer_snapshots to authenticated;
+
 drop policy if exists "Users can manage own snapshot" on public.trainer_snapshots;
 create policy "Users can manage own snapshot"
   on public.trainer_snapshots
   for all
+  to authenticated
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
