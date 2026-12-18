@@ -3,7 +3,6 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, DEFAULT_SETTINGS, ensureSettings } from './db/database';
 import { useTheme } from './hooks/useTheme';
 import { Layout } from './components/Layout';
-import { EmptyState } from './components/ui';
 import { ClientsView } from './features/clients/ClientsView';
 import { ScheduleView } from './features/schedule/ScheduleView';
 import {
@@ -11,6 +10,8 @@ import {
   type ActiveWorkoutContext,
 } from './features/workout/WorkoutLoggerView';
 import { ExerciseCatalogModal } from './features/exercises/ExerciseCatalogModal';
+import { FinancesView } from './features/finances/FinancesView';
+import { MyWorkoutsView } from './features/my/MyWorkoutsView';
 import type { Client, MainTab, ScheduleEntry } from './types';
 
 export function App() {
@@ -83,17 +84,12 @@ export function App() {
             />
           )}
 
-          {activeTab === 'finances' && (
-            <EmptyState
-              title="Фінанси (Spec 04)"
-              description="Дохід за день / тиждень / місяць, середній чек, боржники та графік виручки — у Spec 04."
-            />
-          )}
+          {activeTab === 'finances' && <FinancesView currency={settings.currency} />}
 
           {activeTab === 'my' && (
-            <EmptyState
-              title="Мої тренування (Spec 04)"
-              description="Ізольований особистий щоденник тренера з рекордами — у Spec 04."
+            <MyWorkoutsView
+              onOpenWorkoutLog={handleOpenWorkoutLog}
+              onOpenSessionWorkout={handleOpenSessionWorkout}
             />
           )}
         </>
