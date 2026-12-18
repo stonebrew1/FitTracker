@@ -9,26 +9,52 @@ import {
   WorkoutLoggerView,
   type ActiveWorkoutContext,
 } from './features/workout/WorkoutLoggerView';
-import { ExerciseCatalogModal } from './features/exercises/ExerciseCatalogModal';
 import { FinancesView } from './features/finances/FinancesView';
 import { MyWorkoutsView } from './features/my/MyWorkoutsView';
+import {
+  SettingsModal,
+  type SettingsTab,
+} from './features/settings/SettingsModal';
+import { PinLockScreen } from './features/settings/PinLockScreen';
 import type { Client, MainTab, ScheduleEntry } from './types';
 
 export function App() {
-  const { theme, toggleTheme } = useTheme();
+  const { theme, setTheme, toggleTheme } = useTheme();
   const [activeTab, setActiveTab] = useState<MainTab>('schedule');
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [preselectedBookingClient, setPreselectedBookingClient] = useState<Client | null>(null);
   const [activeWorkout, setActiveWorkout] = useState<ActiveWorkoutContext | null>(null);
-  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('exercises');
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving'>('saved');
+  const [pinUnlocked, setPinUnlocked] = useState(false);
+  const [settingsReady, setSettingsReady] = useState(false);
 
   useEffect(() => {
-    void ensureSettings();
+    void ensureSettings().finally(() => setSettingsReady(true));
   }, []);
 
-  const settings =
-    useLiveQuery(() => db.settings.get('default'), [], DEFAULT_SETTINGS) ?? DEFAULT_SETTINGS;
+  const storedSettings = useLiveQuery(() => db.settings.get('default'), [], undefined);
+  const settings = storedSettings ?? DEFAULT_SETTINGS;
+
+  // Prevent flashing private data before IndexedDB settings load
+  if (!settingsReady) {
+    return <div className="min-h-dvh" style={{ backgroundColor: 'var(--bg)' }} />;
+  }
+
+  if (settings.pinEnabled && settings.pinHash && !pinUnlocked) {
+    return (
+      <PinLockScreen
+        expectedHash={settings.pinHash}
+        onUnlocked={() => setPinUnlocked(true)}
+      />
+    );
+  }
+
+  const openSettings = (initial: SettingsTab) => {
+    setSettingsTab(initial);
+    setSettingsOpen(true);
+  };
 
   const handleOpenWorkoutLog = (workoutLogId: string) => {
     setActiveWorkout({ workoutLogId });
@@ -53,7 +79,7 @@ export function App() {
       }}
       theme={theme}
       onToggleTheme={toggleTheme}
-      onOpenSettings={() => setCatalogOpen(true)}
+      onOpenSettings={() => openSettings('exercises')}
       saveStatus={saveStatus}
     >
       {activeWorkout ? (
@@ -61,7 +87,7 @@ export function App() {
           context={activeWorkout}
           onClose={() => setActiveWorkout(null)}
           onSaveStatusChange={setSaveStatus}
-          onOpenExerciseCatalog={() => setCatalogOpen(true)}
+          onOpenExerciseCatalog={() => openSettings('exercises')}
         />
       ) : (
         <>
@@ -95,7 +121,15 @@ export function App() {
         </>
       )}
 
-      <ExerciseCatalogModal open={catalogOpen} onClose={() => setCatalogOpen(false)} />
+      <SettingsModal
+        open={settingsOpen}
+        initialTab={settingsTab}
+        settings={settings}
+        theme={theme}
+        onSetTheme={setTheme}
+        onLockNow={() => setPinUnlocked(false)}
+        onClose={() => setSettingsOpen(false)}
+      />
     </Layout>
   );
 }

@@ -89,7 +89,7 @@ export async function addExerciseToCatalog(
   return { ok: true, item };
 }
 
-export function ExerciseCatalogModal({ open, onClose }: ExerciseCatalogModalProps) {
+export function ExerciseCatalogContent() {
   const [name, setName] = useState('');
   const [muscleGroup, setMuscleGroup] = useState<string>('');
   const [info, setInfo] = useState('');
@@ -164,12 +164,11 @@ export function ExerciseCatalogModal({ open, onClose }: ExerciseCatalogModalProp
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Налаштування · Довідник вправ">
-      <div className="space-y-4">
-        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          Додай сюди вправи один раз із описом м'язів та техніки — вони з’являться у пошуковому
-          списку в щоденнику тренування та чернетках.
-        </p>
+    <div className="space-y-4">
+      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+        Додай сюди вправи один раз із описом м'язів та техніки — вони з’являться у пошуковому
+        списку в щоденнику тренування та чернетках
+      </p>
 
         {/* Add Exercise Form */}
         <form onSubmit={handleAdd} className="card-subtle space-y-2.5 p-3">
@@ -350,7 +349,14 @@ export function ExerciseCatalogModal({ open, onClose }: ExerciseCatalogModalProp
             })}
           </div>
         )}
-      </div>
+    </div>
+  );
+}
+
+export function ExerciseCatalogModal({ open, onClose }: ExerciseCatalogModalProps) {
+  return (
+    <Modal open={open} onClose={onClose} title="Налаштування · Довідник вправ">
+      <ExerciseCatalogContent />
     </Modal>
   );
 }
