@@ -157,6 +157,7 @@ export function WorkoutLoggerView({
   const [loadedId, setLoadedId] = useState<string | null>(null);
 
   const [newExerciseName, setNewExerciseName] = useState('');
+  const [pendingDuplicateName, setPendingDuplicateName] = useState<string | null>(null);
   const [draftPickerOpen, setDraftPickerOpen] = useState(false);
   const [historyExercise, setHistoryExercise] = useState<string | null>(null);
   const [expandedInfoId, setExpandedInfoId] = useState<string | null>(null);
@@ -293,10 +294,7 @@ export function WorkoutLoggerView({
     });
   };
 
-  const handleAddExercise = (nameOverride?: string) => {
-    const cleaned = (nameOverride ?? newExerciseName).trim();
-    if (!cleaned) return;
-
+  const commitAddExercise = (cleaned: string) => {
     const hint = findPreviousExerciseHint(
       allOwnerLogs,
       cleaned,
@@ -317,6 +315,22 @@ export function WorkoutLoggerView({
       { id: newId(), name: cleaned, sets: [initialSet] },
     ]);
     setNewExerciseName('');
+  };
+
+  const handleAddExercise = (nameOverride?: string) => {
+    const cleaned = (nameOverride ?? newExerciseName).trim();
+    if (!cleaned) return;
+
+    const normalized = normalizeExerciseName(cleaned);
+    const alreadyExists = exercises.some(
+      (ex) => normalizeExerciseName(ex.name) === normalized
+    );
+    if (alreadyExists) {
+      setPendingDuplicateName(cleaned);
+      return;
+    }
+
+    commitAddExercise(cleaned);
   };
 
   // FR-WL-03: +1 підхід clones last set (or previous-session hint if empty) in 1 tap
@@ -428,9 +442,9 @@ export function WorkoutLoggerView({
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      {/* Top Bar */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2.5">
+      {/* Top Bar (Mobile-first 2 rows: clean title+date/time without wrapping, then actions) */}
+      <div className="space-y-2.5">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onClose}
@@ -439,21 +453,32 @@ export function WorkoutLoggerView({
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <div className="min-w-0">
-            <h1 className="truncate text-lg font-extrabold leading-tight">{headerTitle}</h1>
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              {date ? formatNumericDate(date) : ''}
-              {scheduleEntry ? ` · ${scheduleEntry.startTime}–${scheduleEntry.endTime}` : ''}
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-xl font-extrabold leading-tight">{headerTitle}</h1>
+            <p
+              className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs font-medium"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              {date && <span className="whitespace-nowrap">{formatNumericDate(date)}</span>}
+              {scheduleEntry && (
+                <span className="whitespace-nowrap">
+                  · {scheduleEntry.startTime}–{scheduleEntry.endTime}
+                </span>
+              )}
             </p>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div
+          className={`grid gap-2 ${
+            scheduleEntry && scheduleEntry.status !== 'completed' ? 'grid-cols-2' : 'grid-cols-1'
+          }`}
+        >
           {scheduleEntry && scheduleEntry.status !== 'completed' && (
             <button
               type="button"
               onClick={handleMarkSessionDone}
-              className="btn-primary px-3 text-xs"
+              className="btn-primary text-sm"
             >
               <CheckCircle2 className="h-4 w-4" />
               Завершити
@@ -462,10 +487,10 @@ export function WorkoutLoggerView({
           <button
             type="button"
             onClick={() => setDraftPickerOpen(true)}
-            className="btn-secondary px-3 text-xs"
+            className="btn-secondary text-sm"
           >
             <FileText className="h-4 w-4" />
-            Чернетка
+            Підтягнути чернетку
           </button>
         </div>
       </div>
@@ -501,31 +526,43 @@ export function WorkoutLoggerView({
         </div>
       )}
 
-      {/* Session Meta (Date & Optional Focus Title) */}
-      <div className="card grid grid-cols-2 gap-2.5 p-3">
+      {/* Session Meta (Date only for standalone logs + Focus title) */}
+      <div
+        className={`card grid gap-2.5 p-3 ${
+          scheduleEntry ? 'grid-cols-1' : 'grid-cols-2'
+        }`}
+      >
+        {!scheduleEntry && (
+          <div>
+            <label
+              className="mb-1 block text-[11px] font-semibold"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              Дата
+            </label>
+            <input
+              type="date"
+              className="input-field min-h-10 text-sm"
+              value={date}
+              onChange={(e) => {
+                const nextDate = e.target.value;
+                setDate(nextDate);
+                scheduleAutosave({ date: nextDate, title, notes, exercises });
+              }}
+            />
+          </div>
+        )}
         <div>
-          <label className="mb-1 block text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-            Дата
-          </label>
-          <input
-            type="date"
-            className="input-field min-h-10 text-sm"
-            value={date}
-            onChange={(e) => {
-              const nextDate = e.target.value;
-              setDate(nextDate);
-              scheduleAutosave({ date: nextDate, title, notes, exercises });
-            }}
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-            Фокус / назва
+          <label
+            className="mb-1 block text-[11px] font-semibold"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            Фокус / назва тренування
           </label>
           <input
             type="text"
             className="input-field min-h-10 text-sm"
-            placeholder="Наприклад, Ноги"
+            placeholder="Наприклад, Ноги / Сідниці"
             value={title}
             onChange={(e) => {
               const nextTitle = e.target.value;
@@ -647,20 +684,18 @@ export function WorkoutLoggerView({
                   </div>
 
                   <div className="flex shrink-0 items-center gap-1">
-                    {catalogMeta?.info && (
-                      <button
-                        type="button"
-                        onClick={() => setExpandedInfoId(infoOpen ? null : ex.id)}
-                        aria-label="Інформація про вправу та техніку"
-                        className="flex h-9 w-9 items-center justify-center rounded-xl"
-                        style={{
-                          backgroundColor: infoOpen ? 'var(--accent)' : 'transparent',
-                          color: infoOpen ? 'var(--accent-text)' : 'var(--text-muted)',
-                        }}
-                      >
-                        <Info className="h-4 w-4" />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setExpandedInfoId(infoOpen ? null : ex.id)}
+                      aria-label="Інформація про вправу та техніку"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl"
+                      style={{
+                        backgroundColor: infoOpen ? 'var(--accent)' : 'transparent',
+                        color: infoOpen ? 'var(--accent-text)' : 'var(--text-muted)',
+                      }}
+                    >
+                      <Info className="h-4 w-4" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleRemoveExercise(ex.id)}
@@ -673,14 +708,29 @@ export function WorkoutLoggerView({
                   </div>
                 </div>
 
-                {infoOpen && catalogMeta?.info && (
-                  <div className="card-subtle p-2.5 text-xs leading-relaxed">
-                    {catalogMeta.muscleGroup && (
-                      <p className="mb-0.5 font-bold" style={{ color: 'var(--accent-strong)' }}>
+                {infoOpen && (
+                  <div className="card-subtle space-y-1.5 p-2.5 text-xs leading-relaxed">
+                    {catalogMeta?.muscleGroup && (
+                      <p className="font-bold" style={{ color: 'var(--accent-strong)' }}>
                         {catalogMeta.muscleGroup}
                       </p>
                     )}
-                    <p style={{ color: 'var(--text-muted)' }}>{catalogMeta.info}</p>
+                    {catalogMeta?.info ? (
+                      <p style={{ color: 'var(--text-muted)' }}>{catalogMeta.info}</p>
+                    ) : (
+                      <div className="flex items-center justify-between gap-2">
+                        <span style={{ color: 'var(--text-muted)' }}>
+                          Опис м'язів і техніки ще не додано.
+                        </span>
+                        <button
+                          type="button"
+                          onClick={onOpenExerciseCatalog}
+                          className="shrink-0 font-bold underline"
+                        >
+                          Додати
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -805,6 +855,41 @@ export function WorkoutLoggerView({
           Видалити запис тренування
         </button>
       )}
+
+      {/* Duplicate Exercise Confirmation Modal */}
+      <Modal
+        open={Boolean(pendingDuplicateName)}
+        onClose={() => setPendingDuplicateName(null)}
+        title="Вправа вже є в тренуванні"
+      >
+        <div className="space-y-4">
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+            Вправа <strong style={{ color: 'var(--text)' }}>«{pendingDuplicateName}»</strong> вже
+            додана в це тренування. Ви впевнені, що хочете додати її ще раз?
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setPendingDuplicateName(null)}
+              className="btn-secondary"
+            >
+              Скасувати
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (pendingDuplicateName) {
+                  commitAddExercise(pendingDuplicateName);
+                }
+                setPendingDuplicateName(null);
+              }}
+              className="btn-primary"
+            >
+              Так, додати
+            </button>
+          </div>
+        </div>
+      </Modal>
 
       {/* Draft Picker Modal */}
       <Modal
