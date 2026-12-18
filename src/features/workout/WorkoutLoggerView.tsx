@@ -311,8 +311,8 @@ export function WorkoutLoggerView({
     };
 
     updateExercises((prev) => [
-      ...prev,
       { id: newId(), name: cleaned, sets: [initialSet] },
+      ...prev,
     ]);
     setNewExerciseName('');
   };
@@ -391,7 +391,7 @@ export function WorkoutLoggerView({
 
   const handleApplyDraft = async (draft: WorkoutDraft) => {
     const imported = draftToLoggedExercises(draft);
-    updateExercises((prev) => [...prev, ...imported]);
+    updateExercises((prev) => [...imported, ...prev]);
     if (!draft.isTemplate) {
       await db.workoutDrafts.update(draft.id, {
         status: 'applied',
