@@ -90,6 +90,23 @@ export interface ScheduleEntry {
   createdAt: string;
 }
 
+export interface ExerciseCatalogItem {
+  id: string;
+  name: string;
+  muscleGroup?: string;
+  createdAt: string;
+}
+
+export const MUSCLE_GROUPS = [
+  'Ноги / Сідниці',
+  'Спина',
+  'Груди',
+  'Плечі',
+  'Руки',
+  'Кор',
+  'Кардіо / Інше',
+] as const;
+
 export interface WorkoutSet {
   id: string;
   weight: number;
@@ -170,6 +187,7 @@ export interface BackupData {
   workoutDrafts: WorkoutDraft[];
   dayCompletions: DayCompletion[];
   settings: AppSettings[];
+  exerciseCatalog?: ExerciseCatalogItem[];
 }
 
 export interface BackupPayload {

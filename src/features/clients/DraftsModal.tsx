@@ -274,6 +274,12 @@ function DraftEditorModal({
     ]
   );
 
+  const catalog = useLiveQuery(
+    () => db.exerciseCatalog.orderBy('name').toArray(),
+    [],
+    []
+  );
+
   const addExercise = () => {
     setExercises((prev) => [
       ...prev,
@@ -401,13 +407,31 @@ function DraftEditorModal({
                 <span className="text-xs font-bold" style={{ color: 'var(--text-muted)' }}>
                   #{idx + 1}
                 </span>
-                <input
-                  type="text"
-                  className="input-field flex-1"
-                  placeholder="Назва вправи"
-                  value={ex.name}
-                  onChange={(e) => updateEx(ex.id, { name: e.target.value })}
-                />
+                {catalog.length > 0 ? (
+                  <select
+                    className="input-field flex-1"
+                    value={ex.name}
+                    onChange={(e) => updateEx(ex.id, { name: e.target.value })}
+                  >
+                    <option value="">Обери вправу…</option>
+                    {ex.name && !catalog.some((c) => c.name === ex.name) && (
+                      <option value={ex.name}>{ex.name}</option>
+                    )}
+                    {catalog.map((c) => (
+                      <option key={c.id} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    className="input-field flex-1"
+                    placeholder="Спочатку додай вправи в Налаштуваннях або введи назву"
+                    value={ex.name}
+                    onChange={(e) => updateEx(ex.id, { name: e.target.value })}
+                  />
+                )}
                 {exercises.length > 1 && (
                   <button
                     type="button"

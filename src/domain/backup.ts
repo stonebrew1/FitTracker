@@ -18,6 +18,7 @@ export async function exportBackupPayload(
     workoutDrafts,
     dayCompletions,
     settings,
+    exerciseCatalog,
   ] = await Promise.all([
     database.clients.toArray(),
     database.measurements.toArray(),
@@ -26,6 +27,7 @@ export async function exportBackupPayload(
     database.workoutDrafts.toArray(),
     database.dayCompletions.toArray(),
     database.settings.toArray(),
+    database.exerciseCatalog.toArray(),
   ]);
 
   return {
@@ -40,6 +42,7 @@ export async function exportBackupPayload(
       workoutDrafts,
       dayCompletions,
       settings: settings.length > 0 ? settings : [DEFAULT_SETTINGS],
+      exerciseCatalog,
     },
   };
 }
@@ -89,6 +92,7 @@ export async function importBackupPayload(
       database.workoutDrafts,
       database.dayCompletions,
       database.settings,
+      database.exerciseCatalog,
     ],
     async () => {
       await Promise.all([
@@ -99,6 +103,7 @@ export async function importBackupPayload(
         database.workoutDrafts.clear(),
         database.dayCompletions.clear(),
         database.settings.clear(),
+        database.exerciseCatalog.clear(),
       ]);
 
       await Promise.all([
@@ -111,6 +116,7 @@ export async function importBackupPayload(
         database.settings.bulkPut(
           payload.data.settings.length > 0 ? payload.data.settings : [DEFAULT_SETTINGS]
         ),
+        database.exerciseCatalog.bulkPut(payload.data.exerciseCatalog ?? []),
       ]);
     }
   );

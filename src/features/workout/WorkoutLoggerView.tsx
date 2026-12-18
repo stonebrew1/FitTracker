@@ -6,6 +6,7 @@ import {
   FileText,
   History,
   Plus,
+  Settings,
   Trash2,
 } from 'lucide-react';
 import { db, newId } from '../../db/database';
@@ -13,7 +14,6 @@ import {
   computeExerciseHistory,
   draftToLoggedExercises,
   findPreviousExerciseHint,
-  normalizeExerciseName,
 } from '../../domain/calculations';
 import { formatNumericDate } from '../../domain/dates';
 import type {
@@ -35,12 +35,14 @@ interface WorkoutLoggerViewProps {
   context: ActiveWorkoutContext;
   onClose: () => void;
   onSaveStatusChange: (status: 'saved' | 'saving') => void;
+  onOpenExerciseCatalog: () => void;
 }
 
 export function WorkoutLoggerView({
   context,
   onClose,
   onSaveStatusChange,
+  onOpenExerciseCatalog,
 }: WorkoutLoggerViewProps) {
   const scheduleEntry = useLiveQuery<ScheduleEntry | undefined>(
     () =>
@@ -249,17 +251,22 @@ export function WorkoutLoggerView({
     []
   );
 
-  const recentExerciseNames = useMemo(() => {
-    const seen = new Map<string, string>();
-    const sorted = [...allOwnerLogs].sort((a, b) => b.date.localeCompare(a.date));
-    for (const log of sorted) {
-      for (const ex of log.exercises) {
-        const key = normalizeExerciseName(ex.name);
-        if (key && !seen.has(key)) seen.set(key, ex.name.trim());
-      }
+  const catalog = useLiveQuery(
+    () => db.exerciseCatalog.orderBy('name').toArray(),
+    [],
+    []
+  );
+
+  const groupedCatalog = useMemo(() => {
+    const groups = new Map<string, typeof catalog>();
+    for (const item of catalog) {
+      const key = item.muscleGroup || 'Інші вправи';
+      const arr = groups.get(key) ?? [];
+      arr.push(item);
+      groups.set(key, arr);
     }
-    return [...seen.values()];
-  }, [allOwnerLogs]);
+    return [...groups.entries()];
+  }, [catalog]);
 
   // Client drafts & global templates for 1-tap apply inside active session
   const availableDrafts = useLiveQuery(
@@ -527,57 +534,83 @@ export function WorkoutLoggerView({
         </div>
       </div>
 
-      {/* Add Exercise Form + Autocomplete */}
+      {/* Add Exercise Dropdown (from Exercise Catalog) */}
       <div className="card space-y-2.5 p-3.5">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleAddExercise();
-          }}
-          className="flex gap-2"
-        >
-          <input
-            type="text"
-            list="recent-exercises-datalist"
-            className="input-field flex-1"
-            placeholder="Додати вправу (напр. Присідання)"
-            value={newExerciseName}
-            onChange={(e) => setNewExerciseName(e.target.value)}
-          />
-          <datalist id="recent-exercises-datalist">
-            {recentExerciseNames.map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
-          <button
-            type="submit"
-            disabled={!newExerciseName.trim()}
-            className="btn-primary shrink-0 px-3.5"
-          >
-            <Plus className="h-5 w-5" />
-          </button>
-        </form>
-
-        {inputPreviewHint && (
-          <p className="text-xs font-semibold" style={{ color: 'var(--accent-strong)' }}>
-            Минулого разу ({formatNumericDate(inputPreviewHint.date)}): {inputPreviewHint.weight} кг ×{' '}
-            {inputPreviewHint.reps} повт.
-          </p>
-        )}
-
-        {recentExerciseNames.length > 0 && exercises.length === 0 && (
-          <div className="flex flex-wrap gap-1.5 pt-0.5">
-            {recentExerciseNames.slice(0, 6).map((name) => (
-              <button
-                key={name}
-                type="button"
-                onClick={() => handleAddExercise(name)}
-                className="pill-self rounded-full px-3 py-1.5 text-xs font-medium"
-              >
-                + {name}
-              </button>
-            ))}
+        {catalog.length === 0 ? (
+          <div className="flex flex-col items-center gap-2.5 py-2 text-center">
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              Список вправ ще порожній. Додай вправи у довіднику в Налаштуваннях, щоб обирати їх
+              зі списку.
+            </p>
+            <button
+              type="button"
+              onClick={onOpenExerciseCatalog}
+              className="btn-primary text-xs"
+            >
+              <Settings className="h-4 w-4" />
+              Відкрити довідник вправ
+            </button>
           </div>
+        ) : (
+          <>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleAddExercise();
+              }}
+              className="flex gap-2"
+            >
+              <select
+                className="input-field flex-1"
+                value={newExerciseName}
+                onChange={(e) => setNewExerciseName(e.target.value)}
+                aria-label="Обери вправу з довідника"
+              >
+                <option value="">Обери вправу…</option>
+                {groupedCatalog.length > 1
+                  ? groupedCatalog.map(([group, items]) => (
+                      <optgroup key={group} label={group}>
+                        {items.map((item) => (
+                          <option key={item.id} value={item.name}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))
+                  : catalog.map((item) => (
+                      <option key={item.id} value={item.name}>
+                        {item.name}
+                      </option>
+                    ))}
+              </select>
+              <button
+                type="submit"
+                disabled={!newExerciseName.trim()}
+                aria-label="Додати обрану вправу"
+                className="btn-primary shrink-0 px-3.5"
+              >
+                <Plus className="h-5 w-5" />
+              </button>
+            </form>
+
+            {inputPreviewHint && (
+              <p className="text-xs font-semibold" style={{ color: 'var(--accent-strong)' }}>
+                Минулого разу ({formatNumericDate(inputPreviewHint.date)}): {inputPreviewHint.weight}{' '}
+                кг × {inputPreviewHint.reps} повт.
+              </p>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={onOpenExerciseCatalog}
+                className="text-xs font-semibold underline"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                + Керувати списком вправ
+              </button>
+            </div>
+          </>
         )}
       </div>
 

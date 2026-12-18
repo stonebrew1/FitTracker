@@ -4,10 +4,11 @@
 - Accessible from a scheduled session (`Почати тренування` / tap card), from Client Profile (`Почати тренування` or `+ Внести минуле тренування`), or from `Мої тренування`.
 - **Split / Trio support:** when the session has 2 or 3 clients, render a prominent participant switcher bar at the top (`[Аліна] [Анна] [Олена]`). Each client has their own `WorkoutLog` linked to the same `scheduleEntryId`.
 
-## 2. Exercise & Set Entry (`FR-WL-01..03`, `NFR-05`, `NFR-06`)
-- Add exercise input with autocomplete suggestions from previously logged exercises for that client (and global recent exercises).
-- **Smart previous-weight hint (`FR-WL-02`):** immediately under each exercise header (and when typing/selecting an exercise), query the most recent prior `WorkoutLog` for the same client (or `self`) containing that exercise (case-insensitive match) and display:
-  `Минулого разу: 60 кг × 10 повт.` (top/last set from previous session).
+## 2. Exercise Catalog & Set Entry (`FR-WL-01..03`, `NFR-05`, `NFR-06`)
+- Exercises are managed centrally in **Довідник вправ** (accessible from the Settings gear icon in the header and via a quick shortcut in the workout logger).
+- Inside an active workout (and in Drafts), adding an exercise uses a clean **dropdown (`<select>`)** populated from `exerciseCatalog` so exercise names stay consistent across sessions and progression charts.
+- **Smart previous-weight hint (`FR-WL-02`):** immediately under the dropdown when selecting an exercise and under each exercise header, query the most recent prior `WorkoutLog` for the same client (or `self`) containing that exercise (case-insensitive match) and display:
+  `Минулого разу (ДД-ММ-РРРР): 60 кг × 10 повт.` (top set from previous session).
 - **1-tap `+1 підхід` (`FR-WL-03`, `NFR-05`):**
   - If the exercise already has sets today → clones the previous set's `weight` and `reps`.
   - If it's the first set today and a previous-session hint exists → pre-fills from the previous session's weight & reps.

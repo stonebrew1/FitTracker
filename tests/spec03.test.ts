@@ -1,10 +1,11 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { TrainerMeowDB } from '../src/db/database';
+import { db, TrainerMeowDB } from '../src/db/database';
 import {
   computeExerciseHistory,
   findPreviousExerciseHint,
 } from '../src/domain/calculations';
+import { addExerciseToCatalog } from '../src/features/exercises/ExerciseCatalogModal';
 import type { WorkoutLog } from '../src/types';
 
 describe('Spec 03: workout logger hints, isolation & exercise history', () => {
@@ -153,5 +154,19 @@ describe('Spec 03: workout logger hints, isolation & exercise history', () => {
     expect(splitLogs.find((l) => l.clientId === 'c1')?.exercises[0].sets[0].weight).toBe(40);
     expect(splitLogs.find((l) => l.clientId === 'c2')?.exercises[0].sets[0].weight).toBe(65);
     await testDb.delete();
+  });
+
+  it('adds exercises to catalog and rejects case-insensitive duplicates', async () => {
+    await db.exerciseCatalog.clear();
+    const first = await addExerciseToCatalog('Присідання зі штангою', 'Ноги / Сідниці');
+    expect(first.ok).toBe(true);
+
+    const dup = await addExerciseToCatalog('  присідання  зі штангою ');
+    expect(dup.ok).toBe(false);
+
+    const all = await db.exerciseCatalog.toArray();
+    expect(all).toHaveLength(1);
+    expect(all[0].muscleGroup).toBe('Ноги / Сідниці');
+    await db.exerciseCatalog.clear();
   });
 });

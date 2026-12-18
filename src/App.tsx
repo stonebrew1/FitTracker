@@ -10,6 +10,7 @@ import {
   WorkoutLoggerView,
   type ActiveWorkoutContext,
 } from './features/workout/WorkoutLoggerView';
+import { ExerciseCatalogModal } from './features/exercises/ExerciseCatalogModal';
 import type { Client, MainTab, ScheduleEntry } from './types';
 
 export function App() {
@@ -18,8 +19,8 @@ export function App() {
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [preselectedBookingClient, setPreselectedBookingClient] = useState<Client | null>(null);
   const [activeWorkout, setActiveWorkout] = useState<ActiveWorkoutContext | null>(null);
+  const [catalogOpen, setCatalogOpen] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving'>('saved');
-  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     void ensureSettings();
@@ -27,11 +28,6 @@ export function App() {
 
   const settings =
     useLiveQuery(() => db.settings.get('default'), [], DEFAULT_SETTINGS) ?? DEFAULT_SETTINGS;
-
-  const showNotice = (msg: string) => {
-    setNotice(msg);
-    window.setTimeout(() => setNotice(null), 3000);
-  };
 
   const handleOpenWorkoutLog = (workoutLogId: string) => {
     setActiveWorkout({ workoutLogId });
@@ -56,22 +52,15 @@ export function App() {
       }}
       theme={theme}
       onToggleTheme={toggleTheme}
-      onOpenSettings={() =>
-        showNotice('Налаштування, PIN та JSON/CSV бекап будуть реалізовані у Spec 05.')
-      }
+      onOpenSettings={() => setCatalogOpen(true)}
       saveStatus={saveStatus}
     >
-      {notice && (
-        <div className="card-subtle mb-4 px-4 py-3 text-sm font-medium" role="status">
-          {notice}
-        </div>
-      )}
-
       {activeWorkout ? (
         <WorkoutLoggerView
           context={activeWorkout}
           onClose={() => setActiveWorkout(null)}
           onSaveStatusChange={setSaveStatus}
+          onOpenExerciseCatalog={() => setCatalogOpen(true)}
         />
       ) : (
         <>
@@ -109,6 +98,8 @@ export function App() {
           )}
         </>
       )}
+
+      <ExerciseCatalogModal open={catalogOpen} onClose={() => setCatalogOpen(false)} />
     </Layout>
   );
 }

@@ -4,6 +4,7 @@ import type {
   BodyMeasurement,
   Client,
   DayCompletion,
+  ExerciseCatalogItem,
   ScheduleEntry,
   WorkoutDraft,
   WorkoutLog,
@@ -26,6 +27,7 @@ export class TrainerMeowDB extends Dexie {
   workoutDrafts!: Table<WorkoutDraft, string>;
   dayCompletions!: Table<DayCompletion, string>;
   settings!: Table<AppSettings, 'default'>;
+  exerciseCatalog!: Table<ExerciseCatalogItem, string>;
 
   constructor(name = 'trainer_meow_db') {
     super(name);
@@ -37,6 +39,16 @@ export class TrainerMeowDB extends Dexie {
       workoutDrafts: 'id, clientId, status, isTemplate, updatedAt',
       dayCompletions: 'date',
       settings: 'id',
+    });
+    this.version(2).stores({
+      clients: 'id, name, status, createdAt',
+      measurements: 'id, clientId, date, [clientId+date]',
+      scheduleEntries: 'id, date, status, ownerType',
+      workoutLogs: 'id, scheduleEntryId, clientId, ownerType, date, [clientId+date]',
+      workoutDrafts: 'id, clientId, status, isTemplate, updatedAt',
+      dayCompletions: 'date',
+      settings: 'id',
+      exerciseCatalog: 'id, name, createdAt',
     });
   }
 }
