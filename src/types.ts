@@ -94,6 +94,7 @@ export interface ExerciseCatalogItem {
   id: string;
   name: string;
   muscleGroup?: string;
+  info?: string; // Target muscles & execution technique
   createdAt: string;
 }
 

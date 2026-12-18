@@ -156,9 +156,13 @@ describe('Spec 03: workout logger hints, isolation & exercise history', () => {
     await testDb.delete();
   });
 
-  it('adds exercises to catalog and rejects case-insensitive duplicates', async () => {
+  it('adds exercises with technique info to catalog and rejects case-insensitive duplicates', async () => {
     await db.exerciseCatalog.clear();
-    const first = await addExerciseToCatalog('Присідання зі штангою', 'Ноги / Сідниці');
+    const first = await addExerciseToCatalog(
+      'Присідання зі штангою',
+      'Ноги / Сідниці',
+      'Квадрицепси, сідниці. Нейтральна спина.'
+    );
     expect(first.ok).toBe(true);
 
     const dup = await addExerciseToCatalog('  присідання  зі штангою ');
@@ -167,6 +171,7 @@ describe('Spec 03: workout logger hints, isolation & exercise history', () => {
     const all = await db.exerciseCatalog.toArray();
     expect(all).toHaveLength(1);
     expect(all[0].muscleGroup).toBe('Ноги / Сідниці');
+    expect(all[0].info).toBe('Квадрицепси, сідниці. Нейтральна спина.');
     await db.exerciseCatalog.clear();
   });
 });

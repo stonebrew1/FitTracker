@@ -11,6 +11,7 @@ import {
   type WorkoutDraft,
 } from '../../types';
 import { EmptyState, Modal } from '../../components/ui';
+import { ExerciseSearchDropdown } from '../../components/ExerciseSearchDropdown';
 
 interface DraftsModalProps {
   open: boolean;
@@ -408,21 +409,12 @@ function DraftEditorModal({
                   #{idx + 1}
                 </span>
                 {catalog.length > 0 ? (
-                  <select
-                    className="input-field flex-1"
+                  <ExerciseSearchDropdown
+                    catalog={catalog}
                     value={ex.name}
-                    onChange={(e) => updateEx(ex.id, { name: e.target.value })}
-                  >
-                    <option value="">Обери вправу…</option>
-                    {ex.name && !catalog.some((c) => c.name === ex.name) && (
-                      <option value={ex.name}>{ex.name}</option>
-                    )}
-                    {catalog.map((c) => (
-                      <option key={c.id} value={c.name}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(name) => updateEx(ex.id, { name })}
+                    placeholder="Пошук або вибір вправи…"
+                  />
                 ) : (
                   <input
                     type="text"

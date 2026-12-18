@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   FileText,
   History,
+  Info,
   Plus,
   Settings,
   Trash2,
@@ -14,10 +15,12 @@ import {
   computeExerciseHistory,
   draftToLoggedExercises,
   findPreviousExerciseHint,
+  normalizeExerciseName,
 } from '../../domain/calculations';
 import { formatNumericDate } from '../../domain/dates';
 import type {
   Client,
+  ExerciseCatalogItem,
   LoggedExercise,
   ScheduleEntry,
   WorkoutDraft,
@@ -25,6 +28,7 @@ import type {
   WorkoutSet,
 } from '../../types';
 import { EmptyState, LineSparkline, Modal } from '../../components/ui';
+import { ExerciseSearchDropdown } from '../../components/ExerciseSearchDropdown';
 
 export interface ActiveWorkoutContext {
   scheduleEntryId?: string;
@@ -155,6 +159,7 @@ export function WorkoutLoggerView({
   const [newExerciseName, setNewExerciseName] = useState('');
   const [draftPickerOpen, setDraftPickerOpen] = useState(false);
   const [historyExercise, setHistoryExercise] = useState<string | null>(null);
+  const [expandedInfoId, setExpandedInfoId] = useState<string | null>(null);
 
   const saveTimerRef = useRef<number | null>(null);
   const dirtyRef = useRef(false);
@@ -257,15 +262,12 @@ export function WorkoutLoggerView({
     []
   );
 
-  const groupedCatalog = useMemo(() => {
-    const groups = new Map<string, typeof catalog>();
+  const catalogByNormalizedName = useMemo(() => {
+    const map = new Map<string, ExerciseCatalogItem>();
     for (const item of catalog) {
-      const key = item.muscleGroup || 'Інші вправи';
-      const arr = groups.get(key) ?? [];
-      arr.push(item);
-      groups.set(key, arr);
+      map.set(normalizeExerciseName(item.name), item);
     }
-    return [...groups.entries()];
+    return map;
   }, [catalog]);
 
   // Client drafts & global templates for 1-tap apply inside active session
@@ -560,29 +562,12 @@ export function WorkoutLoggerView({
               }}
               className="flex gap-2"
             >
-              <select
-                className="input-field flex-1"
+              <ExerciseSearchDropdown
+                catalog={catalog}
                 value={newExerciseName}
-                onChange={(e) => setNewExerciseName(e.target.value)}
-                aria-label="Обери вправу з довідника"
-              >
-                <option value="">Обери вправу…</option>
-                {groupedCatalog.length > 1
-                  ? groupedCatalog.map(([group, items]) => (
-                      <optgroup key={group} label={group}>
-                        {items.map((item) => (
-                          <option key={item.id} value={item.name}>
-                            {item.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))
-                  : catalog.map((item) => (
-                      <option key={item.id} value={item.name}>
-                        {item.name}
-                      </option>
-                    ))}
-              </select>
+                onChange={setNewExerciseName}
+                placeholder="Пошук або вибір вправи…"
+              />
               <button
                 type="submit"
                 disabled={!newExerciseName.trim()}
@@ -631,12 +616,14 @@ export function WorkoutLoggerView({
               resolvedLogId ?? undefined,
               date || undefined
             );
+            const catalogMeta = catalogByNormalizedName.get(normalizeExerciseName(ex.name));
+            const infoOpen = expandedInfoId === ex.id;
 
             return (
               <div key={ex.id} className="card space-y-2.5 p-3.5">
                 {/* Exercise Header */}
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <button
                       type="button"
                       onClick={() => setHistoryExercise(ex.name)}
@@ -659,16 +646,43 @@ export function WorkoutLoggerView({
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveExercise(ex.id)}
-                    aria-label="Видалити вправу"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-                    style={{ color: 'var(--text-muted)' }}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex shrink-0 items-center gap-1">
+                    {catalogMeta?.info && (
+                      <button
+                        type="button"
+                        onClick={() => setExpandedInfoId(infoOpen ? null : ex.id)}
+                        aria-label="Інформація про вправу та техніку"
+                        className="flex h-9 w-9 items-center justify-center rounded-xl"
+                        style={{
+                          backgroundColor: infoOpen ? 'var(--accent)' : 'transparent',
+                          color: infoOpen ? 'var(--accent-text)' : 'var(--text-muted)',
+                        }}
+                      >
+                        <Info className="h-4 w-4" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveExercise(ex.id)}
+                      aria-label="Видалити вправу"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl"
+                      style={{ color: 'var(--text-muted)' }}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
+
+                {infoOpen && catalogMeta?.info && (
+                  <div className="card-subtle p-2.5 text-xs leading-relaxed">
+                    {catalogMeta.muscleGroup && (
+                      <p className="mb-0.5 font-bold" style={{ color: 'var(--accent-strong)' }}>
+                        {catalogMeta.muscleGroup}
+                      </p>
+                    )}
+                    <p style={{ color: 'var(--text-muted)' }}>{catalogMeta.info}</p>
+                  </div>
+                )}
 
                 {/* Column labels */}
                 <div

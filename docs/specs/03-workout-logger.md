@@ -5,8 +5,9 @@
 - **Split / Trio support:** when the session has 2 or 3 clients, render a prominent participant switcher bar at the top (`[Аліна] [Анна] [Олена]`). Each client has their own `WorkoutLog` linked to the same `scheduleEntryId`.
 
 ## 2. Exercise Catalog & Set Entry (`FR-WL-01..03`, `NFR-05`, `NFR-06`)
-- Exercises are managed centrally in **Довідник вправ** (accessible from the Settings gear icon in the header and via a quick shortcut in the workout logger).
-- Inside an active workout (and in Drafts), adding an exercise uses a clean **dropdown (`<select>`)** populated from `exerciseCatalog` so exercise names stay consistent across sessions and progression charts.
+- Exercises are managed centrally in **Довідник вправ** (accessible from the Settings gear icon in the header and via a quick shortcut in the workout logger), with fields: `Назва`, `Група м'язів` (optional), and `Інформація` (target muscles & proper technique, optional).
+- Inside an active workout (and in Drafts), adding an exercise uses a mobile-first **searchable dropdown** populated from `exerciseCatalog` so exercises can be filtered quickly by name or muscle group while keeping names consistent across sessions.
+- If a catalog exercise has `Інформація`, an info button (`ⓘ`) on the exercise card lets the trainer view target muscles & technique right during the workout.
 - **Smart previous-weight hint (`FR-WL-02`):** immediately under the dropdown when selecting an exercise and under each exercise header, query the most recent prior `WorkoutLog` for the same client (or `self`) containing that exercise (case-insensitive match) and display:
   `Минулого разу (ДД-ММ-РРРР): 60 кг × 10 повт.` (top set from previous session).
 - **1-tap `+1 підхід` (`FR-WL-03`, `NFR-05`):**
