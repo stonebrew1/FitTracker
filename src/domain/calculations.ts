@@ -1,6 +1,8 @@
 import type {
+  AppSettings,
   BodyMeasurement,
   Client,
+  ClientSessionType,
   LoggedExercise,
   ScheduleEntry,
   WorkoutDraft,
@@ -300,12 +302,19 @@ export function computeClientRevenueBreakdown(
     const price = Number(e.price) || 0;
     if (price <= 0) continue;
 
-    const sortedIds = [...e.clientIds].sort();
-    const key = sortedIds.join('|') || 'unknown';
-    const label =
-      sortedIds.length > 0
-        ? sortedIds.map((id) => clientsById[id]?.name ?? 'Видалений клієнт').join(' + ')
-        : 'Без клієнта';
+    let key: string;
+    let label: string;
+    if (e.sessionType === 'strength' && e.clientIds.length === 0) {
+      key = '__strength__';
+      label = e.title?.trim() || 'Силове (групове)';
+    } else {
+      const sortedIds = [...e.clientIds].sort();
+      key = sortedIds.join('|') || 'unknown';
+      label =
+        sortedIds.length > 0
+          ? sortedIds.map((id) => clientsById[id]?.name ?? 'Видалений клієнт').join(' + ')
+          : e.title?.trim() || 'Групове тренування';
+    }
 
     const existing = map.get(key);
     if (existing) {
@@ -316,6 +325,61 @@ export function computeClientRevenueBreakdown(
     }
   }
   return [...map.values()].sort((a, b) => b.amount - a.amount);
+}
+
+export interface SessionTypeStat {
+  type: ClientSessionType;
+  completedCount: number;
+  plannedCount: number;
+  income: number;
+}
+
+export function computeSessionTypeStats(entries: ScheduleEntry[]): SessionTypeStat[] {
+  const map: Record<ClientSessionType, SessionTypeStat> = {
+    personal: { type: 'personal', completedCount: 0, plannedCount: 0, income: 0 },
+    split: { type: 'split', completedCount: 0, plannedCount: 0, income: 0 },
+    trio: { type: 'trio', completedCount: 0, plannedCount: 0, income: 0 },
+    strength: { type: 'strength', completedCount: 0, plannedCount: 0, income: 0 },
+  };
+
+  for (const e of entries) {
+    if (e.ownerType !== 'client' || e.sessionType === 'self') continue;
+    if (e.status === 'cancelled' || e.status === 'rescheduled') continue;
+    const bucket = map[e.sessionType];
+    if (!bucket) continue;
+
+    if (e.status === 'completed') {
+      bucket.completedCount += 1;
+      if (e.isPaid) bucket.income += Number(e.price) || 0;
+    } else if (e.status === 'planned') {
+      bucket.plannedCount += 1;
+    }
+  }
+
+  return [map.personal, map.split, map.trio, map.strength];
+}
+
+export function getDefaultSessionPrice(
+  sessionType: ClientSessionType,
+  settings: AppSettings
+): number {
+  return Math.max(0, Number(settings.sessionPrices?.[sessionType]) || 0);
+}
+
+export function getSessionDisplayName(
+  entry: ScheduleEntry,
+  clientsById: Record<string, Client>
+): string {
+  if (entry.ownerType === 'self') {
+    return entry.title?.trim() || 'Особисте тренування';
+  }
+  if (entry.sessionType === 'strength') {
+    if (entry.clientIds.length > 0) {
+      return `${entry.title?.trim() || 'Силове'}: ${getClientsDisplayName(entry.clientIds, clientsById)}`;
+    }
+    return entry.title?.trim() || 'Силове (групове)';
+  }
+  return getClientsDisplayName(entry.clientIds, clientsById);
 }
 
 export function normalizeExerciseName(name: string): string {

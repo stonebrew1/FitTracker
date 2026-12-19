@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronRight, Plus, Search } from 'lucide-react';
 import { db } from '../../db/database';
-import { formatMoney } from '../../domain/calculations';
 import { formatShortDateUk, getInitials } from '../../domain/dates';
 import { CLIENT_GOAL_LABELS, type Client, type ClientStatus } from '../../types';
 import { EmptyState } from '../../components/ui';
@@ -172,11 +171,6 @@ export function ClientsView({
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  {client.rate > 0 && (
-                    <span className="num text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
-                      {formatMoney(client.rate, currency)}
-                    </span>
-                  )}
                   <ChevronRight className="h-4 w-4" strokeWidth={1.5} style={{ color: 'var(--text-muted)' }} />
                 </div>
               </button>
@@ -188,7 +182,6 @@ export function ClientsView({
       <ClientFormModal
         open={addOpen}
         onClose={() => setAddOpen(false)}
-        currency={currency}
       />
     </div>
   );

@@ -9,6 +9,8 @@
   - `Проведено тренувань` (completed count)
 - **Bar Chart (`FR-FN-04`):**
   - Clean visual bar chart: in `Тиждень` / `День` — revenue per day (`пн..нд`); in `Місяць` — last 6 months; in `Період` — daily (for ranges <= 14 days) or monthly breakdown across the selected range.
+- **Session Type Breakdown:**
+  - Counts & income per session type for the active period: `Персональне`, `Спліт`, `Тріо`, `Силове`.
 - **Client Revenue Breakdown:**
   - `Дохід по клієнтах`: ranked horizontal bars of revenue per client / Split-Trio group in the selected period without double-counting total revenue.
 

@@ -1,6 +1,6 @@
 import { CheckCircle2, Circle, Dumbbell, Edit3, Lock, Trash2 } from 'lucide-react';
 import { db } from '../../db/database';
-import { formatMoney, getClientsDisplayName } from '../../domain/calculations';
+import { formatMoney, getSessionDisplayName } from '../../domain/calculations';
 import { formatNumericDate } from '../../domain/dates';
 import {
   SESSION_STATUS_LABELS,
@@ -35,9 +35,7 @@ export function SessionActionModal({
   if (!entry) return null;
 
   const isClientSession = entry.ownerType === 'client';
-  const title = isClientSession
-    ? getClientsDisplayName(entry.clientIds, clientsById)
-    : entry.title || 'Особисте тренування';
+  const title = getSessionDisplayName(entry, clientsById);
 
   const setStatus = async (status: SessionStatus) => {
     if (isDayLocked) return;

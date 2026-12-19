@@ -8,13 +8,13 @@
   - Full 7-column weekly grid (`Пн–Нд`, rows `workStart..workEnd`, step 60 min or 30 min from Settings) with zero forced horizontal scroll, plus toggle back to focused Day View.
   - Click any empty slot to open Booking Modal pre-filled with that date & time.
 
-## 2. Session Booking: Personal, Split, Trio (`FR-SC-02`)
-- Booking Modal fields:
-  - `Тип сесії`: **Персональне (1)** · **Спліт (2)** · **Тріо (3)** · **Особисте (моє)**
+## 2. Session Booking: Personal, Split, Trio, Strength (`FR-SC-02`)
+- Booking Modal fields (personal trainer workouts are scheduled exclusively in `Мої тренування`, not in the client booking modal):
+  - `Тип сесії`: **Персональне (1)** · **Спліт (2)** · **Тріо (3)** · **Силове (групове)**
   - For Personal/Split/Trio: dynamic client selectors matching required count (1, 2, or 3 active/paused clients; prevents selecting the same client twice), arbitrary **start time** picker restricted to **`07:00`–`19:00`** (e.g. `08:15`, `08:30`) with fixed **60-minute** duration (`endTime = startTime + 60m`), and overlap validation preventing double-booking against non-cancelled/non-rescheduled entries on that date.
-  - For `Особисте`: flexible start/end time & duration, optional focus title (e.g., `Спина + плечі`), price locked to `0`, rendered in neutral style in schedule and excluded from finances.
-  - `Ціна за сесію (грн)`: auto-filled with sum of selected clients' `rate`s, freely editable (shared single price for Split/Trio).
-  - `Оплачено` toggle (default `false`).
+  - For `Силове`: group workout (optional title defaulting to `Силове тренування`, optional clients), fixed 60-minute duration in `07:00`–`19:00`.
+  - `Ціна за сесію (грн)`: automatically pulled from the trainer's fixed per-type rates configured in Settings (`sessionPrices[sessionType]`), editable if needed.
+  - `Оплачено` toggle (default `true`).
 
 ## 3. Session Statuses & Quick Actions (`FR-SC-03..04`)
 - 4 statuses: `Заплановано` (`planned`), `Виконано` (`completed`), `Скасовано` (`cancelled`), `Перенесено` (`rescheduled`).

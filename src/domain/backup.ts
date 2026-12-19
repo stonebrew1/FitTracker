@@ -141,9 +141,12 @@ export function buildSessionsCsv(
       a.date !== b.date ? b.date.localeCompare(a.date) : a.startTime.localeCompare(b.startTime)
     )
     .map((e) => {
-      const clientNames = e.clientIds
-        .map((id) => clientsById[id]?.name ?? 'Видалений клієнт')
-        .join(' + ');
+      const clientNames =
+        e.sessionType === 'strength' && e.clientIds.length === 0
+          ? e.title?.trim() || 'Силове тренування'
+          : e.clientIds
+              .map((id) => clientsById[id]?.name ?? 'Видалений клієнт')
+              .join(' + ');
       return [
         e.date,
         e.startTime,

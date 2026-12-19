@@ -1,6 +1,6 @@
 import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import { db } from '../../db/database';
-import { formatMoney, getClientsDisplayName, getDayProgress } from '../../domain/calculations';
+import { formatMoney, getDayProgress, getSessionDisplayName } from '../../domain/calculations';
 import { formatNumericDate } from '../../domain/dates';
 import type { Client, DayCompletion, ScheduleEntry, SessionStatus } from '../../types';
 import { Modal } from '../../components/ui';
@@ -120,7 +120,7 @@ export function DayCloseModal({
                 style={{ borderColor: 'var(--border)' }}
               >
                 <span className="font-semibold">
-                  {entry.startTime} · {getClientsDisplayName(entry.clientIds, clientsById)}
+                  {entry.startTime} · {getSessionDisplayName(entry, clientsById)}
                 </span>
                 <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
                   {formatMoney(entry.price, currency)}

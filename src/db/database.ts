@@ -10,6 +10,13 @@ import type {
   WorkoutLog,
 } from '../types';
 
+export const DEFAULT_SESSION_PRICES = {
+  personal: 0,
+  split: 0,
+  trio: 0,
+  strength: 0,
+};
+
 export const DEFAULT_SETTINGS: AppSettings = {
   id: 'default',
   currency: 'грн',
@@ -17,6 +24,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   workEnd: '19:00',
   slotStepMinutes: 60,
   pinEnabled: false,
+  sessionPrices: { ...DEFAULT_SESSION_PRICES },
 };
 
 export class TrainerMeowDB extends Dexie {
@@ -58,12 +66,26 @@ export const db = new TrainerMeowDB();
 export async function ensureSettings(database: TrainerMeowDB = db): Promise<AppSettings> {
   const existing = await database.settings.get('default');
   if (existing) {
+    let changed = false;
+    const next: AppSettings = {
+      ...DEFAULT_SETTINGS,
+      ...existing,
+      sessionPrices: {
+        ...DEFAULT_SESSION_PRICES,
+        ...(existing.sessionPrices ?? {}),
+      },
+    };
     if (existing.workEnd > '19:00') {
-      const migrated = { ...existing, workEnd: '19:00' };
-      await database.settings.put(migrated);
-      return migrated;
+      next.workEnd = '19:00';
+      changed = true;
     }
-    return existing;
+    if (!existing.sessionPrices) {
+      changed = true;
+    }
+    if (changed) {
+      await database.settings.put(next);
+    }
+    return next;
   }
   await database.settings.put(DEFAULT_SETTINGS);
   return DEFAULT_SETTINGS;

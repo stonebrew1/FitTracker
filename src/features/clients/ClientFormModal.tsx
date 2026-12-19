@@ -12,7 +12,6 @@ interface ClientFormModalProps {
   open: boolean;
   onClose: () => void;
   editingClient?: Client | null;
-  currency: string;
 }
 
 const STATUS_OPTIONS: { value: ClientStatus; label: string }[] = [
@@ -25,13 +24,11 @@ export function ClientFormModal({
   open,
   onClose,
   editingClient,
-  currency,
 }: ClientFormModalProps) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [telegram, setTelegram] = useState('');
   const [instagram, setInstagram] = useState('');
-  const [rate, setRate] = useState('');
   const [status, setStatus] = useState<ClientStatus>('active');
   const [goal, setGoal] = useState<ClientGoal | undefined>(undefined);
   const [notes, setNotes] = useState('');
@@ -43,7 +40,6 @@ export function ClientFormModal({
       setPhone(editingClient.phone ?? '');
       setTelegram(editingClient.telegram ?? '');
       setInstagram(editingClient.instagram ?? '');
-      setRate(editingClient.rate ? String(editingClient.rate) : '');
       setStatus(editingClient.status);
       setGoal(editingClient.goal);
       setNotes(editingClient.notes ?? '');
@@ -52,7 +48,6 @@ export function ClientFormModal({
       setPhone('');
       setTelegram('');
       setInstagram('');
-      setRate('');
       setStatus('active');
       setGoal(undefined);
       setNotes('');
@@ -69,13 +64,12 @@ export function ClientFormModal({
     const trimmed = name.trim();
     if (!trimmed) return;
 
-    const parsedRate = Math.max(0, Number(rate) || 0);
     const payload = {
       name: trimmed,
       phone: phone.trim() || undefined,
       telegram: normalizeHandle(telegram),
       instagram: normalizeHandle(instagram),
-      rate: parsedRate,
+      rate: editingClient?.rate ?? 0,
       status,
       goal,
       notes: notes.trim() || undefined,
@@ -163,25 +157,6 @@ export function ClientFormModal({
               onChange={(e) => setInstagram(e.target.value)}
             />
           </div>
-        </div>
-
-        <div>
-          <label className="mb-1.5 block text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
-            Ціна за тренування, {currency} · необов'язково
-          </label>
-          <input
-            type="number"
-            min="0"
-            step="10"
-            inputMode="decimal"
-            className="input-field"
-            placeholder="Наприклад, 500"
-            value={rate}
-            onChange={(e) => setRate(e.target.value)}
-          />
-          <p className="mt-1 text-xs" style={{ color: 'var(--text-muted)' }}>
-            Автоматично підставляється при записі в розклад.
-          </p>
         </div>
 
         <div>

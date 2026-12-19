@@ -6,10 +6,12 @@ import {
   computeClientRevenueBreakdown,
   computeCustomRangeRevenue,
   computeFinanceSummary,
+  computeSessionTypeStats,
   computeSixMonthRevenue,
   computeWeekDailyRevenue,
   formatMoney,
 } from '../../domain/calculations';
+import { SESSION_TYPE_LABELS } from '../../types';
 import {
   addDays,
   formatMonthYearUk,
@@ -79,6 +81,7 @@ export function FinancesView({ currency }: FinancesViewProps) {
   }, [allEntries, period, anchorDate, weekDates, normalizedCustom, anchorYear, anchorMonth0]);
 
   const summary = useMemo(() => computeFinanceSummary(periodEntries), [periodEntries]);
+  const typeStats = useMemo(() => computeSessionTypeStats(periodEntries), [periodEntries]);
 
   const chartBuckets = useMemo(() => {
     if (period === 'month') {
@@ -317,6 +320,27 @@ export function FinancesView({ currency }: FinancesViewProps) {
               )}
             </p>
           </div>
+        </div>
+      </div>
+
+      {/* Session Type Breakdown (Персональне / Спліт / Тріо / Силове) */}
+      <div className="card space-y-3 p-4">
+        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+          За типами тренувань
+        </p>
+        <div className="grid grid-cols-2 gap-2.5">
+          {typeStats.map((st) => (
+            <div key={st.type} className="card-subtle p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium">{SESSION_TYPE_LABELS[st.type]}</span>
+                <span className="num text-xs" style={{ color: 'var(--text-muted)' }}>
+                  {st.completedCount}
+                  {st.plannedCount > 0 ? `+${st.plannedCount}` : ''}
+                </span>
+              </div>
+              <p className="num mt-1 text-sm font-medium">{displayMoney(st.income)}</p>
+            </div>
+          ))}
         </div>
       </div>
 

@@ -1,14 +1,16 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { TrainerMeowDB } from '../src/db/database';
+import { TrainerMeowDB, DEFAULT_SETTINGS } from '../src/db/database';
 import {
   computeClientRevenueBreakdown,
   computeCustomRangeRevenue,
   computeFinanceSummary,
   computePersonalRecords,
+  computeSessionTypeStats,
   computeSixMonthRevenue,
   computeWeekDailyRevenue,
   countWorkoutsInMonth,
+  getDefaultSessionPrice,
 } from '../src/domain/calculations';
 import { SELF_MEASUREMENT_CLIENT_ID } from '../src/features/my/MyWorkoutsView';
 import type { Client, ScheduleEntry, WorkoutLog } from '../src/types';
@@ -230,5 +232,60 @@ describe('Spec 04: finances KPIs, revenue charts & isolated personal workouts', 
     expect(selfOnly).toHaveLength(1);
     expect(selfOnly[0].weight).toBe(56.4);
     await testDb.delete();
+  });
+
+  it('counts completed/planned sessions and revenue by type (personal, split, trio, strength)', () => {
+    const withStrength: ScheduleEntry[] = [
+      ...entries,
+      {
+        id: 'f-trio',
+        ownerType: 'client',
+        sessionType: 'trio',
+        clientIds: ['c1', 'c2', 'c3'],
+        date: '2026-12-18',
+        startTime: '15:00',
+        endTime: '16:00',
+        status: 'completed',
+        price: 1200,
+        isPaid: true,
+        createdAt: '',
+      },
+      {
+        id: 'f-strength',
+        ownerType: 'client',
+        sessionType: 'strength',
+        clientIds: [],
+        date: '2026-12-18',
+        startTime: '17:00',
+        endTime: '18:00',
+        status: 'completed',
+        price: 700,
+        isPaid: true,
+        title: 'Силове',
+        createdAt: '',
+      },
+    ];
+
+    const stats = computeSessionTypeStats(withStrength);
+    const byType = Object.fromEntries(stats.map((s) => [s.type, s]));
+    expect(byType.personal.completedCount).toBe(2);
+    expect(byType.personal.plannedCount).toBe(1);
+    expect(byType.personal.income).toBe(500);
+    expect(byType.split.completedCount).toBe(1);
+    expect(byType.split.income).toBe(900);
+    expect(byType.trio.completedCount).toBe(1);
+    expect(byType.trio.income).toBe(1200);
+    expect(byType.strength.completedCount).toBe(1);
+    expect(byType.strength.income).toBe(700);
+
+    const breakdown = computeClientRevenueBreakdown(withStrength, clientsById);
+    expect(breakdown.some((r) => r.key === '__strength__' && r.amount === 700)).toBe(true);
+
+    const customSettings = {
+      ...DEFAULT_SETTINGS,
+      sessionPrices: { personal: 500, split: 800, trio: 1100, strength: 600 },
+    };
+    expect(getDefaultSessionPrice('strength', customSettings)).toBe(600);
+    expect(getDefaultSessionPrice('trio', customSettings)).toBe(1100);
   });
 });

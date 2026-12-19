@@ -426,6 +426,8 @@ export function WorkoutLoggerView({
   const headerTitle =
     activeOwnerType === 'self'
       ? title || 'Моє тренування'
+      : scheduleEntry?.sessionType === 'strength'
+      ? title || scheduleEntry.title || 'Силове тренування'
       : activeClient?.name ?? 'Тренування';
 
   const inputPreviewHint = useMemo(() => {

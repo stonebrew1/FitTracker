@@ -186,8 +186,7 @@ export function ClientDetailView({
             <h1 className="text-xl font-medium leading-tight">{client.name}</h1>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>
               {client.goal && <span>{CLIENT_GOAL_LABELS[client.goal]}</span>}
-              {client.rate > 0 && <span className="num">· {formatMoney(client.rate, currency)}</span>}
-              {client.phone && <span className="num">· {client.phone}</span>}
+              {client.phone && <span className="num">{client.goal ? '· ' : ''}{client.phone}</span>}
             </div>
             {(client.telegram || client.instagram) && (
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
@@ -538,17 +537,6 @@ export function ClientDetailView({
       {/* Tab Content: Оплати */}
       {subTab === 'payments' && (
         <div className="space-y-3">
-          <div className="card flex items-center justify-between p-4">
-            <span className="text-sm font-semibold">Базова ціна за тренування</span>
-            <button
-              type="button"
-              onClick={() => setEditOpen(true)}
-              className="text-sm font-bold underline"
-            >
-              {client.rate > 0 ? formatMoney(client.rate, currency) : 'вказати'}
-            </button>
-          </div>
-
           {sessions.length === 0 ? (
             <EmptyState
               title="Ще немає сесій"
@@ -598,7 +586,6 @@ export function ClientDetailView({
         open={editOpen}
         onClose={() => setEditOpen(false)}
         editingClient={client}
-        currency={currency}
       />
 
       <MeasurementFormModal

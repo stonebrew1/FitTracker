@@ -13,7 +13,12 @@ import {
   Unlock,
 } from 'lucide-react';
 import { db } from '../../db/database';
-import { findOverlappingSession, formatMoney, getClientsDisplayName, getDayProgress } from '../../domain/calculations';
+import {
+  findOverlappingSession,
+  formatMoney,
+  getDayProgress,
+  getSessionDisplayName,
+} from '../../domain/calculations';
 import {
   addDays,
   addMinutesToTime,
@@ -426,9 +431,7 @@ export function ScheduleView({
             <div className="space-y-2.5">
               {selectedDayEntries.map((entry) => {
                 const isClient = entry.ownerType === 'client';
-                const label = isClient
-                  ? getClientsDisplayName(entry.clientIds, clientsById)
-                  : entry.title || 'Особисте тренування';
+                const label = getSessionDisplayName(entry, clientsById);
                 const isDone = entry.status === 'completed';
 
                 return (
@@ -615,10 +618,7 @@ export function ScheduleView({
                         }}
                       >
                         {slotEntries.map((entry) => {
-                          const label =
-                            entry.ownerType === 'client'
-                              ? getClientsDisplayName(entry.clientIds, clientsById)
-                              : entry.title || 'Моє';
+                          const label = getSessionDisplayName(entry, clientsById);
                           return (
                             <button
                               key={entry.id}
@@ -654,7 +654,7 @@ export function ScheduleView({
       <BookingModal
         open={bookingOpen || Boolean(preselectedClient)}
         onClose={closeBooking}
-        currency={settings.currency}
+        settings={settings}
         initialDate={bookingDate ?? selectedDate}
         initialStartTime={bookingTime ?? '10:00'}
         initialClient={preselectedClient}

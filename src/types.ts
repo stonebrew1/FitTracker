@@ -50,12 +50,22 @@ export interface BodyMeasurement {
   createdAt: string;
 }
 
-export type SessionType = 'personal' | 'split' | 'trio' | 'self';
+export type ClientSessionType = 'personal' | 'split' | 'trio' | 'strength';
+
+export type SessionType = ClientSessionType | 'self';
+
+export const CLIENT_SESSION_TYPES: ClientSessionType[] = [
+  'personal',
+  'split',
+  'trio',
+  'strength',
+];
 
 export const SESSION_TYPE_LABELS: Record<SessionType, string> = {
   personal: 'Персональне',
   split: 'Спліт (2)',
   trio: 'Тріо (3)',
+  strength: 'Силове',
   self: 'Особисте',
 };
 
@@ -63,8 +73,16 @@ export const SESSION_REQUIRED_CLIENTS: Record<SessionType, number> = {
   personal: 1,
   split: 2,
   trio: 3,
+  strength: 0, // Group workout: optional clients
   self: 0,
 };
+
+export interface SessionPrices {
+  personal: number;
+  split: number;
+  trio: number;
+  strength: number;
+}
 
 export type SessionStatus = 'planned' | 'completed' | 'cancelled' | 'rescheduled';
 
@@ -178,6 +196,7 @@ export interface AppSettings {
   slotStepMinutes: 30 | 60;
   pinEnabled: boolean;
   pinHash?: string;
+  sessionPrices: SessionPrices;
 }
 
 export interface BackupData {

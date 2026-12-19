@@ -12,7 +12,7 @@ import {
   ShieldOff,
   Upload,
 } from 'lucide-react';
-import { db } from '../../db/database';
+import { db, DEFAULT_SESSION_PRICES } from '../../db/database';
 import {
   buildSessionsCsv,
   downloadTextFile,
@@ -54,6 +54,14 @@ export function SettingsModal({
   const [workStart, setWorkStart] = useState(settings.workStart);
   const [workEnd, setWorkEnd] = useState(settings.workEnd);
   const [slotStep, setSlotStep] = useState<30 | 60>(settings.slotStepMinutes);
+  const [pricePersonal, setPricePersonal] = useState(
+    String(settings.sessionPrices?.personal ?? 0)
+  );
+  const [priceSplit, setPriceSplit] = useState(String(settings.sessionPrices?.split ?? 0));
+  const [priceTrio, setPriceTrio] = useState(String(settings.sessionPrices?.trio ?? 0));
+  const [priceStrength, setPriceStrength] = useState(
+    String(settings.sessionPrices?.strength ?? 0)
+  );
 
   // PIN setup state
   const [pinDraft, setPinDraft] = useState('');
@@ -80,6 +88,11 @@ export function SettingsModal({
     setWorkStart(settings.workStart);
     setWorkEnd(settings.workEnd);
     setSlotStep(settings.slotStepMinutes);
+    const prices = settings.sessionPrices ?? DEFAULT_SESSION_PRICES;
+    setPricePersonal(prices.personal > 0 ? String(prices.personal) : '');
+    setPriceSplit(prices.split > 0 ? String(prices.split) : '');
+    setPriceTrio(prices.trio > 0 ? String(prices.trio) : '');
+    setPriceStrength(prices.strength > 0 ? String(prices.strength) : '');
     setPinDraft('');
     setPinConfirm('');
     setPinMessage(null);
@@ -111,6 +124,7 @@ export function SettingsModal({
   const handleSaveGeneral = async (e: React.FormEvent) => {
     e.preventDefault();
     const safeEnd = workEnd > '19:00' ? '19:00' : workEnd;
+    const toMoney = (raw: string) => Math.max(0, Number(raw) || 0);
     await db.settings.put({
       ...settings,
       id: 'default',
@@ -118,6 +132,12 @@ export function SettingsModal({
       workStart,
       workEnd: safeEnd,
       slotStepMinutes: slotStep,
+      sessionPrices: {
+        personal: toMoney(pricePersonal),
+        split: toMoney(priceSplit),
+        trio: toMoney(priceTrio),
+        strength: toMoney(priceStrength),
+      },
     });
     setPinMessage({ type: 'ok', text: 'Налаштування збережено' });
   };
@@ -272,9 +292,76 @@ export function SettingsModal({
               </div>
             </div>
 
-            {/* Schedule & Currency settings */}
+            {/* Schedule, Fixed Session Prices & Currency settings */}
             <form onSubmit={handleSaveGeneral} className="card-subtle space-y-3 p-3.5">
               <p className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+                Фіксована ціна тренера за тренування ({currency || 'грн'})
+              </p>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="mb-1 block text-xs" style={{ color: 'var(--text-muted)' }}>
+                    Персональне
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="10"
+                    inputMode="decimal"
+                    className="input-field num min-h-10 text-sm"
+                    placeholder="0"
+                    value={pricePersonal}
+                    onChange={(e) => setPricePersonal(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs" style={{ color: 'var(--text-muted)' }}>
+                    Спліт (2)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="10"
+                    inputMode="decimal"
+                    className="input-field num min-h-10 text-sm"
+                    placeholder="0"
+                    value={priceSplit}
+                    onChange={(e) => setPriceSplit(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs" style={{ color: 'var(--text-muted)' }}>
+                    Тріо (3)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="10"
+                    inputMode="decimal"
+                    className="input-field num min-h-10 text-sm"
+                    placeholder="0"
+                    value={priceTrio}
+                    onChange={(e) => setPriceTrio(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs" style={{ color: 'var(--text-muted)' }}>
+                    Силове (групове)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="10"
+                    inputMode="decimal"
+                    className="input-field num min-h-10 text-sm"
+                    placeholder="0"
+                    value={priceStrength}
+                    onChange={(e) => setPriceStrength(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <p className="pt-1 text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
                 Розклад та валюта
               </p>
 
